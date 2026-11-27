@@ -178,7 +178,7 @@ data and fixed date every run). The demo video there is recorded by
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The bundled theme fonts (Hanken Grotesk, Marcellus, Literata, IBM Plex Sans, JetBrains Mono, Onest) are under the SIL Open Font License; they come with the themes from [somaari-common](https://github.com/ashwinkrpi/somaari-common) (`theme/fonts/OFL-<Family>.txt`, served at `/theme/fonts/`).
+MIT, see [LICENSE](LICENSE). The bundled theme fonts (Hanken Grotesk, Marcellus, Literata, IBM Plex Sans, JetBrains Mono, Onest) are under the SIL Open Font License; they come with the themes from [somaari-common](https://github.com/ashwinkrpi/somaari-site/tree/main/common) (`theme/fonts/OFL-<Family>.txt`, served at `/theme/fonts/`).
 
 <div align="center">
 <br>

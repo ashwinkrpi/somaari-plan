@@ -80,7 +80,7 @@ Title "Plan in. Tasks out." Two columns:
 - No plugin installed: a single "Plugins" fieldset with one hint line pointing to GUIDE → Plugins. Same field styles as the rest of Settings (44 px controls), all themes, 380 px.
 
 ## About
-- Follows somaari-common/docs/ABOUT_SPEC.md. App name (48px/800) + "vX · build <commit> · <date>" (muted), then Developer and Debug info sections: 20px/800 heading on a 2px fg rule, label/value rows (label 14px `--muted-fg`, 1px `--line` between rows; stacked below 480px). Links in `--accent-text`.
+- Follows somaari-site/common/docs/ABOUT_SPEC.md. App name (48px/800) + "vX · build <commit> · <date>" (muted), then Developer and Debug info sections: 20px/800 heading on a 2px fg rule, label/value rows (label 14px `--muted-fg`, 1px `--line` between rows; stacked below 480px). Links in `--accent-text`.
 - **Copy debug info** (primary button) copies the spec's text block; `role=status` says copied/failed (falls back to `execCommand` on plain-http LAN). "Show copied text" disclosure shows the exact block.
 
 ## Accessibility
