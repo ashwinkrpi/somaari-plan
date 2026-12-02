@@ -9,7 +9,7 @@ CREATE TABLE sources (
   kind        TEXT NOT NULL CHECK (kind IN ('file','text','quick')),
   name        TEXT,                 -- file name, or NULL for pasted text
   content_sha TEXT NOT NULL,        -- sha256 of normalised content (AI cache key)
-  schedule    TEXT CHECK (schedule IN ('week','day','in_text')), -- NULL for kind 'quick'
+  schedule    TEXT CHECK (schedule IN ('week','day','in_text','auto')), -- NULL for kind 'quick'
   anchor_date TEXT,                 -- week start or single day, YYYY-MM-DD
   per_day     INTEGER DEFAULT 4,
   created_at  TEXT NOT NULL
@@ -26,6 +26,7 @@ CREATE TABLE tasks (
   due_time    TEXT,                 -- HH:MM, meetings or explicit times only
   sort_order  INTEGER DEFAULT 0,    -- within day+priority cell
   ai_conf     REAL,                 -- lowest Jev confidence used for this task; NULL if manual
+  effort_days REAL,                 -- planned effort in days from Auto schedule; NULL otherwise
   reviewed    INTEGER DEFAULT 1,    -- 0 = flagged in preview and not yet confirmed
   created_at  TEXT NOT NULL,        -- ISO 8601 with +05:30
   closed_at   TEXT                  -- NULL = open
@@ -60,6 +61,7 @@ CREATE TABLE chat (
 - Rescheduling changes `due_date`; it never touches `created_at`. Every actual `due_date` change adds a `task_moves` row; deleting a task deletes its moves.
 - "Moved" for a week = tasks with a move whose `from_date` is in that week and whose current `due_date` is outside it.
 - Backups carry `moves`; import adds them only for tasks it adds (backups without `moves` still import).
+- Auto schedule stores `effort_days` per task (step effort split across its tasks, or full step effort in `per_step` mode); backups without `effort_days` import with `NULL`. Existing DBs migrate on startup via `app/db.py`.
 - User-entered steps (preview, paste, quick add, PATCH) are whitespace-collapsed and cut to 30 chars; blank → NULL.
 - Reopening (closed → open) never leaves a task in the past: a past `due_date` becomes today; an explicit past date is refused (400). Future due dates are kept.
 - Archive = done: there is no archive flag. Done tasks stay where they are; the Done page lists them by `closed_at` (D-09).

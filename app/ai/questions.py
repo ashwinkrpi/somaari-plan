@@ -1,5 +1,9 @@
 """Jev question sets. Bump VERSION on any wording change (it is part of the cache key)."""
-VERSION = "1"
+VERSION = "2"
+
+URGENCIES = ["critical", "normal", "someday"]
+PLAN_KINDS = ["do-it-myself", "instructions-for-an-agent", "checklist-tracked-elsewhere"]
+EFFORTS = ["0.25", "0.5", "1", "2", "3"]
 
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
           "september", "october", "november", "december"]
@@ -51,4 +55,47 @@ def date_questions(lines):
         qs["weekday_" + i] = _choice(f"Weekday named in line {i}.", WEEKDAYS + ["none"])
         qs["week_offset_" + i] = _choice(f"Which week does line {i} mean?", ["current", "next", "none"])
         qs["time_of_day_" + i] = _choice(f"Time of day in line {i}.", TIMES + ["none"])
+    return qs
+
+
+def plan_state(title, steps, excerpt, today):
+    return {
+        "today": today,
+        "title": title,
+        "steps": [{"id": s["id"], "heading": s["heading"], "count": s["count"], "samples": s.get("samples", [])[:3]}
+                  for s in steps],
+        "excerpt": excerpt[:1200],
+    }
+
+
+def plan_questions(steps, include_meta=True):
+    """Plan-level urgency, kind, deadline presence, plus step-level effort choices."""
+    qs = {}
+    if include_meta:
+        qs["urgency"] = {
+            "type": "choice",
+            "instructions": "How urgent is this plan overall?",
+            "criteria": {
+                "critical": "active risk, security issue, or hard external deadline",
+                "normal": "regular project or planned work",
+                "someday": "optional, exploratory, or no urgency",
+            },
+        }
+        qs["kind"] = {
+            "type": "choice",
+            "instructions": "What kind of plan is this?",
+            "criteria": {
+                "do-it-myself": "actionable steps the user performs themselves",
+                "instructions-for-an-agent": "prompts or specifications meant for an AI agent",
+                "checklist-tracked-elsewhere": "reference checklist or reminders tracked in another app",
+            },
+        }
+        qs["has_deadline"] = _noul("This plan states a specific deadline date for completing the plan.")
+    for s in steps:
+        sid = s["id"]
+        qs["e_" + sid] = {
+            "type": "choice",
+            "instructions": f"Estimated effort in days to complete step {sid} ({s['heading']}, {s['count']} items).",
+            "criteria": {e: f"{e} days" for e in EFFORTS},
+        }
     return qs

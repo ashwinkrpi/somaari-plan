@@ -26,6 +26,29 @@ def connect(path=None):
 
 def migrate(conn):
     conn.executescript(SCHEMA.read_text())
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(tasks)")}
+    if "effort_days" not in cols:
+        conn.execute("ALTER TABLE tasks ADD COLUMN effort_days REAL")
+    src_sql = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='sources'").fetchone()
+    if src_sql and "'auto'" not in src_sql[0]:
+        conn.execute("PRAGMA foreign_keys = OFF")
+        conn.executescript(
+            "CREATE TABLE sources_new ("
+            "  id INTEGER PRIMARY KEY,"
+            "  kind TEXT NOT NULL CHECK (kind IN ('file','text','quick')),"
+            "  name TEXT,"
+            "  content_sha TEXT NOT NULL,"
+            "  schedule TEXT CHECK (schedule IN ('week','day','in_text','auto')),"
+            "  anchor_date TEXT,"
+            "  per_day INTEGER DEFAULT 4,"
+            "  created_at TEXT NOT NULL"
+            ");"
+            "INSERT INTO sources_new (id, kind, name, content_sha, schedule, anchor_date, per_day, created_at)"
+            " SELECT id, kind, name, content_sha, schedule, anchor_date, per_day, created_at FROM sources;"
+            "DROP TABLE sources;"
+            "ALTER TABLE sources_new RENAME TO sources;"
+        )
+        conn.execute("PRAGMA foreign_keys = ON")
     conn.commit()
 
 

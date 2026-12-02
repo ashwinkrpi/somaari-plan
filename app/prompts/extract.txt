@@ -1,4 +1,4 @@
-# v1
+# v2
 Extract actionable tasks. JSON only:
-{"t":[{"s":step,"n":title,"p":"H"|"M"|"L","d":"YYYY-MM-DD"|null,"m":true|false}]}
-n: imperative, max 12 words. d only if the text states a date. Max 40 tasks.
+{"u":"critical"|"normal"|"someday","dl":"YYYY-MM-DD"|null,"t":[{"s":step,"n":title,"p":"H"|"M"|"L","d":"YYYY-MM-DD"|null,"m":true|false,"e":0.25|0.5|1|2|3}]}
+n: imperative, max 12 words. d only if the text states a date. u: plan urgency. dl: overall deadline if stated. e: step effort in days. Max 40 tasks.

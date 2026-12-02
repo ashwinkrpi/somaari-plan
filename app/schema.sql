@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS sources (
   kind        TEXT NOT NULL CHECK (kind IN ('file','text','quick')),
   name        TEXT,
   content_sha TEXT NOT NULL,
-  schedule    TEXT CHECK (schedule IN ('week','day','in_text')),
+  schedule    TEXT CHECK (schedule IN ('week','day','in_text','auto')),
   anchor_date TEXT,
   per_day     INTEGER DEFAULT 4,
   created_at  TEXT NOT NULL
@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   due_time    TEXT,
   sort_order  INTEGER DEFAULT 0,
   ai_conf     REAL,
+  effort_days REAL,
   reviewed    INTEGER DEFAULT 1,
   created_at  TEXT NOT NULL,
   closed_at   TEXT

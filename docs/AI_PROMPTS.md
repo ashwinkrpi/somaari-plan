@@ -1,6 +1,6 @@
 # AI requests
 
-Question sets live in `app/ai/questions.py` with a `VERSION` constant. Bump it on any wording change; it is part of the cache key.
+Question sets live in `app/ai/questions.py` with a `VERSION` constant (`"2"`). Bump it on any wording change; it is part of the cache key.
 
 ## 1. Parse in code first (`app/ingest/mdparse.py`, no AI)
 - Drop: code blocks, HTML comments, tables, link-only lines, blank lines, front matter.
@@ -44,6 +44,7 @@ Code resolves against TODAY: no year → this year, or next year if more than 31
 - `week`: keep order; fill Mon→Sun from the anchor, `per_day` per day; High tasks no later than Wednesday when there's room; overflow → next Monday.
 - `day`: all on the anchor date.
 - `in_text`: use resolved dates. An undated task takes the date of the nearest dated task above it in the file (carry forward, D-10); undated tasks before the first dated one follow the `week` rule from today.
+- `auto`: for undated plans uploaded together (`scheduler.rank_plans`, `scheduler.auto_fill`). One per-file Jev request (`plan_state` / `plan_questions`) asks `urgency` (`critical` / `normal` / `someday`), `kind` (`do-it-myself` / `instructions-for-an-agent` / `checklist-tracked-elsewhere`), `has_deadline` (noul; code checks deadline cues with `quickparse` first, Jev date parts on a miss), and per-step `e_<step_id>` effort (`0.25` / `0.5` / `1` / `2` / `3` days). Code ranks by urgency → earliest deadline → smaller total effort → file order, respects `"after X"` / `"only after X"` within a plan, skips weekends unless enabled, counts open tasks in the DB as booked load against daily `capacity` (`tasks/day` in `[plan]`), pulls deadline plans forward if needed (warns on overflow), and saves `tasks.effort_days`. On `mode = "off"` or Jev down, defaults to `normal` urgency, `1 d` per step, file order, with a notice.
 
 ## 5. Quick add
 1. `app/quickparse.py` rules (no AI): today, tomorrow, tonight, next week, "3rd of next month", "14 Nov", weekday names, morning/afternoon/evening, 4pm, 10:30am. The title is the text with the matched date span removed.
@@ -62,9 +63,9 @@ The rewritten titles then go through section 2 like any other line.
 
 ### Full extraction (`mode=llm`)
 ```
-# v1
+# v2
 Extract actionable tasks. JSON only:
-{"t":[{"s":step,"n":title,"p":"H"|"M"|"L","d":"YYYY-MM-DD"|null,"m":true|false}]}
-n: imperative, max 12 words. d only if the text states a date. Max 40 tasks.
+{"u":"critical"|"normal"|"someday","dl":"YYYY-MM-DD"|null,"t":[{"s":step,"n":title,"p":"H"|"M"|"L","d":"YYYY-MM-DD"|null,"m":true|false,"e":0.25|0.5|1|2|3}]}
+n: imperative, max 12 words. d only if the text states a date. u: plan urgency. dl: overall deadline if stated. e: step effort in days. Max 40 tasks.
 ```
 User message: `TODAY=YYYY-MM-DD` followed by the trimmed text.

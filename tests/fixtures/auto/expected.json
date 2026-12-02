@@ -1,0 +1,18 @@
+{
+  "today": "2026-10-06",
+  "capacity": 2,
+  "weekends": false,
+  "plans": [
+    {"name": "plan_roots.md", "rank": 1, "urgency": "critical", "deadline": "2026-10-09", "include": true, "total_days": 0.5, "date_start": "2026-10-06", "date_end": "2026-10-06"},
+    {"name": "plan_garden.md", "rank": 2, "urgency": "normal", "deadline": null, "include": true, "total_days": 1.5, "date_start": "2026-10-07", "date_end": "2026-10-08"},
+    {"name": "plan_reminders.md", "rank": null, "urgency": "someday", "deadline": null, "include": false, "total_days": 0.25, "date_start": null, "date_end": null}
+  ],
+  "tasks": [
+    {"title": "Export old certificate list", "due_date": "2026-10-06", "effort_days": 0.25},
+    {"title": "Install updated root bundle", "due_date": "2026-10-06", "effort_days": 0.25},
+    {"title": "Buy potting mix and perlite", "due_date": "2026-10-07", "effort_days": 0.25},
+    {"title": "Wash the clay planters", "due_date": "2026-10-07", "effort_days": 0.25},
+    {"title": "Sow coriander seeds", "due_date": "2026-10-08", "effort_days": 0.5},
+    {"title": "Water pots lightly (only after Wash the clay planters)", "due_date": "2026-10-08", "effort_days": 0.5}
+  ]
+}

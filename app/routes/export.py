@@ -10,10 +10,10 @@ bp = Blueprint("export", __name__)
 VERSION = 1
 SRC_COLS = ["id", "kind", "name", "content_sha", "schedule", "anchor_date", "per_day", "created_at"]
 TASK_COLS = ["id", "source_id", "title", "step", "type", "priority", "due_date", "due_time", "sort_order",
-             "ai_conf", "reviewed", "created_at", "closed_at"]
+             "ai_conf", "effort_days", "reviewed", "created_at", "closed_at"]
 MOVE_COLS = ["task_id", "from_date", "to_date", "moved_at"]
 KINDS = ("file", "text", "quick")
-SCHEDULES = (None, "week", "day", "in_text")
+SCHEDULES = (None, "week", "day", "in_text", "auto")
 
 
 @bp.get("/api/export")
@@ -52,8 +52,12 @@ def _clean_task(t):
     conf = t.get("ai_conf")
     if conf is not None and (isinstance(conf, bool) or not isinstance(conf, (int, float))):
         return None
+    ed = t.get("effort_days")
+    if ed is not None and (isinstance(ed, bool) or not isinstance(ed, (int, float)) or not 0 < ed <= 30):
+        return None
     return {"title": title.strip(), "step": step, "type": t.get("type", "task"), "priority": t.get("priority", "Medium"),
             "due_date": t["due_date"], "due_time": t.get("due_time"), "sort_order": so, "ai_conf": conf,
+            "effort_days": float(ed) if ed is not None else None,
             "reviewed": 0 if t.get("reviewed") in (0, False) else 1,
             "created_at": t["created_at"], "closed_at": t.get("closed_at")}
 

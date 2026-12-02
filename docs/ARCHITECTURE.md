@@ -61,15 +61,16 @@ Settings, defaults and precedence (CLI → env → `config.toml` → defaults): 
 | GET | /api/done?q=&limit= | done tasks, newest closed first; q matches title or step (Done page) |
 | GET | /api/moved?from=&to= | `{moved: N}`: tasks once due in the range that now sit outside it (Dashboard "Last week … moved", D-07) |
 | GET | /api/steps | distinct steps in use, most recent first (step suggestions) |
-| POST | /api/ingest/preview | multipart files and/or text + schedule options → draft tasks |
-| POST | /api/ingest/commit | draft tasks → saved, dates assigned |
+| POST | /api/ingest/preview | multipart files and/or text + schedule options (`week`, `day`, `in_text`, `auto`) → draft tasks + Auto questions/plans |
+| POST | /api/ingest/reschedule | re-rank / re-place Auto plans in pure code (0 AI calls); saves `[plan]` config when requested |
+| POST | /api/ingest/commit | draft tasks → saved (`effort_days` included), dates assigned |
 | GET | /api/quick | pending cards (not yet added), oldest first; `?all=1` includes added ones |
 | DELETE | /api/quick/:id · /api/quick | discard one pending card · all pending cards (added ones stay; 409 for an added card) |
 | POST | /api/quick | text → parsed card (local first, AI fallback) |
 | POST | /api/quick/:id/add | commit the card as a task (optional step) |
 | GET | /api/ai/status | chain + availability, no secrets |
 | POST | /api/ai/test | one tiny call to `jev` or a named generate provider |
-| GET/PUT | /api/settings | `[ai]` mode, model, chain, thresholds; `[ui]` date_format (writes config.toml; never keys); `[server]` read-only |
+| GET/PUT | /api/settings | `[ai]` mode, model, chain, thresholds; `[ui]` date_format; `[plan]` capacity, weekends (writes config.toml; never keys); `[server]` read-only |
 | GET | /api/export · POST /api/import | JSON backup; import is add-only (D-08) |
 | GET | /api/plugins | installed plugins: fields, values, actions, status lines (`[]` when none, D-21) |
 | PUT | /api/plugins/:name | save a plugin's settings to `[plugins.<name>]` (validated by the plugin) |

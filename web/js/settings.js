@@ -49,7 +49,7 @@ const MODEL_HINT = {
 const sample = (f) => f === "yyyy-mm-dd" ? "2026-10-17" : f === "mm/dd/yyyy" ? "10/17/2026" : "17/10/2026";
 
 function render(msg = "") {
-  const a = data.ai, t = a.thresholds, s = data.server;
+  const a = data.ai, t = a.thresholds, s = data.server, pl = data.plan || { capacity: 4, weekends: false };
   const status = el("p", { class: "status", role: "status" }, msg);
   const mode = el("select", { id: "s-mode" }, data.modes.map((m) => el("option", { value: m, selected: m === a.mode }, m)));
   const form = el("form", { class: "set-form", onsubmit: save },
@@ -62,6 +62,9 @@ function render(msg = "") {
       field("s-datefmt", "Date format", el("select", { id: "s-datefmt" },
         data.date_formats.map((f) => el("option", { value: f, selected: f === data.ui.date_format }, f))),
         "Used everywhere dates are shown or typed. Example: 17 Oct 2026 → " + sample(data.ui.date_format) + ".")),
+    el("fieldset", {}, el("legend", {}, "Auto schedule"),
+      field("s-plan-cap", "Capacity (tasks per day)", num("s-plan-cap", pl.capacity, 1, 1, 20), "Default daily task cap for Auto schedule."),
+      el("div", { class: "fld" }, el("label", {}, el("input", { id: "s-plan-wk", type: "checkbox", checked: !!pl.weekends }), " Include weekends in Auto schedule"))),
     el("fieldset", {}, el("legend", {}, "Generate chain"), el("p", { class: "hint" }, "Tried top to bottom."), chainList(status)),
     el("fieldset", {}, el("legend", {}, "Models"),
       el("p", { class: "hint" }, "The model each generate provider asks for. Paid models are billed to your key."),
@@ -160,7 +163,8 @@ async function save(ev) {
     timeout_s: parseInt(v("s-timeout").value, 10), generate_chain: chain,
     models: Object.fromEntries(data.providers.map((p) => [p, v(`s-m-${p}`).value])), openai_base_url: v("s-baseurl").value,
     thresholds: { task_accept: parseFloat(v("s-accept").value), task_review: parseFloat(v("s-review").value), confidence_review: parseFloat(v("s-conf").value) },
-  }, ui: { date_format: v("s-datefmt").value } };
+  }, ui: { date_format: v("s-datefmt").value },
+     plan: { capacity: parseInt(v("s-plan-cap").value, 10) || 4, weekends: v("s-plan-wk").checked } };
   try {
     data = await api("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     chain = [...data.ai.generate_chain];

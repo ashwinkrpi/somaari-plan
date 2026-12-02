@@ -25,6 +25,10 @@ openai_compat = "gpt-4o-mini"
 [ui]
 date_format = "dd/mm/yyyy"         # dd/mm/yyyy | mm/dd/yyyy | yyyy-mm-dd
 
+[plan]
+capacity = 4                       # tasks per day for Auto schedule (1-20)
+weekends = false                   # include Saturday and Sunday in Auto schedule
+
 # Only read when the Telegram plugin is installed (uv sync --extra telegram). Settings → Telegram edits it.
 # [plugins.telegram]
 # enabled = false

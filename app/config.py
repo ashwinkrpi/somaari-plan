@@ -148,6 +148,39 @@ def validate_ui(data):
     return out
 
 
+# ---- Plan / Auto schedule settings ([plan] in config.toml, D-26) ----
+PLAN_DEFAULTS = {"capacity": 4, "weekends": False}
+
+
+def load_plan(path=None):
+    raw = load_toml(path).get("plan", {})
+    plan = dict(PLAN_DEFAULTS)
+    cap = raw.get("capacity")
+    if isinstance(cap, int) and not isinstance(cap, bool) and 1 <= cap <= 20:
+        plan["capacity"] = cap
+    if isinstance(raw.get("weekends"), bool):
+        plan["weekends"] = raw["weekends"]
+    return plan
+
+
+def validate_plan(data):
+    if not isinstance(data, dict):
+        raise ConfigError("plan must be an object.")
+    out = load_plan()
+    for k, v in data.items():
+        if k not in PLAN_DEFAULTS:
+            raise ConfigError(f"Unknown plan setting {k!r}.")
+        if k == "capacity":
+            if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 20:
+                raise ConfigError("capacity must be a whole number from 1 to 20.")
+            out["capacity"] = v
+        elif k == "weekends":
+            if not isinstance(v, bool):
+                raise ConfigError("weekends must be true or false.")
+            out["weekends"] = v
+    return out
+
+
 def _toml_val(v):
     if isinstance(v, bool):
         return "true" if v else "false"

@@ -314,8 +314,8 @@ either way.
 
 <img src="screenshots/settings.png" alt="Settings: AI mode, Jev model, date format and generate chain" width="100%">
 
-**Settings** (bottom of the menu) edits everything in `[ai]` and `[ui]`: mode, Jev model, prose
-rewriting, timeout, date format, the generate chain (add, reorder, remove, and **Test** each
+**Settings** (bottom of the menu) edits everything in `[ai]`, `[ui]` and `[plan]`: mode, Jev model, prose
+rewriting, timeout, date format, Auto schedule defaults (capacity and weekends), the generate chain (add, reorder, remove, and **Test** each
 provider), each provider's model and the `openai_compat` base URL, and the thresholds. **Save settings** writes `config.toml`. It never shows or edits keys,
 and shows host and port read-only. Installed [plugins](#plugins) add their own section below.
 
@@ -435,13 +435,20 @@ The page shows the latest 500; search finds older ones.
 Three ways in, all on one page:
 
 **01 Upload plans.** One or more Markdown (`.md`) files. Per file, choose **Schedule**:
-**Dates inside the file** (use the dates written in it) or **Week starting** a date you pick.
+**Dates inside the file** (use the dates written in it), **Week starting** a date you pick, or **Auto** (ranks and schedules all uploaded plans together from today).
 
 **02 Paste text.** Notes, a list, an email. **Schedule**: **Use dates in the text**, **Week
-starting**, or **A single day**; **Tasks per day** limits how many land on one day; **Step (tag)**
+starting**, **A single day**, or **Auto**; **Tasks per day** limits how many land on one day; **Step (tag)**
 tags pasted lines that have no heading.
 
 Then **Generate plan →**. Nothing is saved yet: you get a preview to review.
+
+#### Auto schedule
+
+When **Schedule** is set to **Auto**, it applies across every file in the upload so the app can rank and pack them around what is already on your calendar:
+
+1. **Questions panel:** check or reorder the ranked plans (drag or **↑ / ↓**), toggle plans detected as tracked elsewhere, set daily **Capacity (tasks per day)** and **Include weekends** (remembered in `[plan]` in `config.toml`), switch **Task granularity** between **One task per item** and **One task per step**, and review any low-confidence urgency, kind, deadline, or step effort estimates. Changes reschedule immediately with no extra AI calls; **Skip** uses the AI defaults.
+2. **Grouped preview:** plans appear with their rank, urgency, total effort estimate (`est. X d`), date range, and deadline warnings if capacity is too tight, with `est. X d` on each step. Every task row remains editable before you click **Add N tasks to plan**.
 
 <img src="screenshots/preview.png" alt="Preview of six tasks with dates and steps, and a Quick add card" width="100%">
 

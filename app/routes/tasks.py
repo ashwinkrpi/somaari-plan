@@ -10,7 +10,7 @@ bp = Blueprint("tasks", __name__)
 
 PRIORITIES = ("High", "Medium", "Low")
 TYPES = ("task", "meeting")
-COLS = "id, source_id, title, step, type, priority, due_date, due_time, sort_order, ai_conf, reviewed, created_at, closed_at"
+COLS = "id, source_id, title, step, type, priority, due_date, due_time, sort_order, ai_conf, effort_days, reviewed, created_at, closed_at"
 
 
 def err(msg, code=400):
@@ -78,6 +78,11 @@ def _check(body, partial):
         if not isinstance(body["sort_order"], int) or isinstance(body["sort_order"], bool):
             return None, "sort_order must be an integer"
         out["sort_order"] = body["sort_order"]
+    if "effort_days" in body:
+        ed = body["effort_days"]
+        if ed is not None and (isinstance(ed, bool) or not isinstance(ed, (int, float)) or not 0 < ed <= 30):
+            return None, "effort_days must be a number between 0 and 30"
+        out["effort_days"] = float(ed) if ed is not None else None
     return out, None
 
 

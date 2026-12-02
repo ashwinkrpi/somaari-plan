@@ -137,6 +137,7 @@ def parse(text, kind="md"):
 
     has_lists = any(sec["items"] for sec in sections)
     cands = []
+    steps = []
     for sec in sections:
         found = []
         for it in sec["items"]:
@@ -148,7 +149,14 @@ def parse(text, kind="md"):
                     found.append({"step": sec["step"], "text": clean_title(sent), "notes": "", "from": "prose"})
         if not found and sec["heading"] and sec["content"]:
             found.append({"step": sec["step"], "text": sec["heading"], "notes": "", "from": "heading"})
+        if found:
+            sid = f"S{len(steps) + 1}"
+            heading = sec["heading"] or sec["step"] or title or "Tasks"
+            steps.append({"id": sid, "step": sec["step"], "heading": heading, "count": len(found),
+                          "samples": [f["text"] for f in found[:5]]})
+            for f in found:
+                f["step_id"] = sid
         cands.extend(found)
     for i, c in enumerate(cands, 1):
         c["id"] = f"L{i}"
-    return {"title": title, "candidates": cands}
+    return {"title": title, "candidates": cands, "steps": steps}

@@ -5,7 +5,7 @@
 First public release.
 
 - Pages: Today, Calendar (day / week / month), Dashboard (7-day board by priority, drag or tap to move), Done (search, reopen), New plan, Settings.
-- New plan: upload a `.md` plan or paste text, review an editable preview, then commit dated tasks. Dates are read by rules first; undated lines take the date above them.
+- New plan: upload a `.md` plan or paste text, review an editable preview, then commit dated tasks. Dates are read by rules first; undated lines take the date above them. **Auto** schedule ranks multiple undated plans by urgency/deadline/size, estimates step effort (`tasks.effort_days`), asks only low-confidence questions, and packs tasks around already-booked days using `[plan]` capacity and weekend settings.
 - Quick add: one line in chat becomes a task card (rules first, Jev only for a date the rules miss).
 - Steps (tags) on tasks, inline edit and delete, created/closed timestamps (Asia/Kolkata).
 - AI: TypeSafe Jev for typed decisions; optional LLM (OpenRouter, Gemini or any OpenAI-compatible server; model is configurable) only to rewrite loose prose, or for full extraction with `mode = "llm"`. `mode = "off"` works with no AI at all. Answers are cached, so re-uploading a plan makes no AI calls.
