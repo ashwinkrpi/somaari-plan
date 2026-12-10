@@ -151,3 +151,24 @@ def test_missing_credentials(monkeypatch):
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
     with pytest.raises(telegram.SendError, match="TELEGRAM_BOT_TOKEN not set"):
         telegram.send("hi")
+
+
+def test_run_once_dry_run_and_scheduled(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(telegram, "send", sent.append)
+    p = tg.plugin
+    ctx = Ctx(tmp_path, {"enabled": True}, tasks=[task(1, "Pay rent", "High")])
+
+    preview = p.run_once(ctx, dry_run=True)
+    assert preview.startswith("[dry-run]") and "Pay rent" in preview
+    assert sent == [] and schedule.State(tmp_path).last_sent() is None
+
+    res1 = p.run_once(ctx)
+    assert res1 == "Daily message sent." and len(sent) == 1
+    assert schedule.State(tmp_path).last_sent() == "2026-11-24"
+
+    res2 = p.run_once(ctx)
+    assert res2.startswith("Skipped") and len(sent) == 1
+
+    res3 = p.run_once(ctx, force=True)
+    assert res3 == "Daily message sent." and len(sent) == 2

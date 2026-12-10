@@ -110,3 +110,15 @@ def start_services(app):
                 start(ctx)
             except Exception as e:  # noqa: BLE001
                 ctx.log(f"service not started: {e}")
+
+
+def run_once(app, name, force=False, dry_run=False):
+    """Run one plugin's one-shot task without starting the HTTP server."""
+    entry = app.config.get("PLUGINS", {}).get(name)
+    if not entry:
+        raise PluginError(f"Plugin {name!r} is not installed.")
+    p, ctx = entry
+    fn = getattr(p, "run_once", None)
+    if not callable(fn):
+        raise PluginError(f"Plugin {name!r} does not support one-shot runs.")
+    return fn(ctx, force=force, dry_run=dry_run)

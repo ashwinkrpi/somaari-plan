@@ -13,5 +13,6 @@ First public release.
 - Backup: JSON export and add-only import from Settings.
 - Themes shared with somaari.in: Rangoli, Monsoon, Graphite (default), Liquid Glass; Auto picks one by the date in India. theme.js, the shared tokens and the fonts come from somaari-common (served at `/theme/`). Keyboard and 380 px phone width supported; date format setting.
 - Runs on a Raspberry Pi 5 with Flask, Waitress and SQLite; no frontend build step.
-- Plugins (optional, installed separately): the core finds packages in the `somaari_plan.plugins` entry-point group and shows their settings and buttons in Settings. First plugin, **Telegram** (`plugins/telegram`, `uv sync --extra telegram`): today's open tasks sent to Telegram once a day at a time set in Settings.
+- Plugins (optional, installed separately): the core finds packages in the `somaari_plan.plugins` entry-point group and shows their settings and buttons in Settings. First plugin, **Telegram** (`plugins/telegram`, `uv sync --extra telegram`): today's open tasks sent to Telegram once a day at a time set in Settings, or one-shot via `--run-plugin telegram` (`--dry-run` / `--force`) for cron.
+- Standalone desktop mode (`--extra desktop`, `./run.sh`, `--desktop`, `--web`) using `pywebview` on `127.0.0.1` alongside optional systemd user service deployment.
 - Can run as a systemd user service that starts at boot; the guide lists the steps.

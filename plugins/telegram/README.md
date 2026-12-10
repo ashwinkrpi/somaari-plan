@@ -60,8 +60,24 @@ Overdue (1)
 • Mon 23 Nov  SP-140  Pin the launch post on X  (somaari-disk social)
 ```
 
+## One-shot cron mode (without keeping the server running)
+
+If you launch `somaari-plan` on demand as a standalone desktop app instead of an always-on service, run the daily digest from `cron` using `--run-plugin telegram`:
+
+```sh
+.venv/bin/somaari-plan --run-plugin telegram --dry-run   # preview today's message
+.venv/bin/somaari-plan --run-plugin telegram             # send if enabled, due, and not sent today
+.venv/bin/somaari-plan --run-plugin telegram --force     # send now regardless of schedule/state.json
+```
+
+Example `crontab` entry at `07:30` IST (wrapped with `somaari-server run-job`):
+
+```sh
+30 7 * * * /home/ashwin/.local/bin/somaari-server run-job somaari-plan-telegram -- /home/ashwin/code/ai-projects/somaari-plan/.venv/bin/somaari-plan --run-plugin telegram
+```
+
 ## Updating and removing
-- **Updating:** run `uv sync --extra telegram`, not plain `uv sync`.
+- **Updating:** run `uv sync --extra telegram` (plus `--extra desktop` if using `--desktop`), not plain `uv sync`.
 - **Removing:** plain `uv sync` removes the plugin. The app keeps working, and the `[plugins.telegram]` section in `config.toml` is ignored. To clean up completely, delete that section and `data/plugins/telegram/`.
 
 ## Tests

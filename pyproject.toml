@@ -19,6 +19,7 @@ dependencies = [
 # add one with `uv sync --extra telegram`. Each lives in plugins/<name> as its own package.
 [project.optional-dependencies]
 telegram = ["somaari-plan-telegram"]
+desktop = ["pywebview>=6"]
 
 [dependency-groups]
 dev = ["pytest"]

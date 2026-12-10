@@ -68,11 +68,22 @@ You need a Raspberry Pi (or any Linux machine) with Python 3.11+, git and [uv](h
 git clone https://github.com/ashwinkrpi/somaari-plan.git && cd somaari-plan
 uv sync
 cp config.example.toml config.toml && cp .env.example .env && chmod 600 .env
-uv run somaari-plan           # then open http://<pi-address>:8710
+uv run somaari-plan           # HTTP server on http://<pi-address>:8710
 ```
 
-**Start it at boot (optional):** `uv run` stops when you close the terminal or restart the Pi.
-To keep it running, set it up as a systemd user service (no `sudo`): stop the copy above, then
+**Standalone desktop mode (no background service):**
+
+```sh
+uv venv --system-site-packages && uv sync --extra desktop --extra telegram
+./run.sh                     # pywebview desktop window (exits cleanly when closed)
+./run.sh --web               # loopback browser tab (Ctrl+C to stop)
+somaari-plan --run-plugin telegram   # one-shot daily Telegram digest (for cron)
+```
+
+You can also launch **Somaari Plan** from the desktop app menu (`scripts/somaari-plan.desktop`).
+
+**Start at boot (optional):** `uv run` stops when you close the terminal or restart the Pi.
+To keep it running for LAN/phone access, set it up as a systemd user service (no `sudo`): stop the copy above, then
 follow the six steps in [Run as a service](docs/GUIDE.md#run-as-a-service). In short, you create
 `~/.config/systemd/user/somaari-plan.service`, run
 `systemctl --user enable --now somaari-plan`, and run `loginctl enable-linger "$USER"`.

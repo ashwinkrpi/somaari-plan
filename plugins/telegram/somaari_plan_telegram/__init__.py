@@ -85,6 +85,20 @@ class TelegramPlugin:
         except telegram.SendError as e:
             raise _plugin_error()(str(e)) from None
 
+    def run_once(self, ctx, force=False, dry_run=False):
+        """One-shot entry point for cron / CLI without keeping the web server running."""
+        try:
+            if dry_run:
+                text = self.text_for_today(ctx) or message.empty(ctx.today())
+                return f"[dry-run]\n{text}"
+            if force:
+                sent = self.send_today(ctx)
+                return "Daily message sent." if sent else "Nothing due today; no message sent."
+            sent = schedule.tick(ctx, self.send_today)
+            return "Daily message sent." if sent else "Skipped (disabled, outside schedule window, or already sent today)."
+        except telegram.SendError as e:
+            raise _plugin_error()(str(e)) from None
+
     def start(self, ctx):
         schedule.start(ctx, self.send_today)
 

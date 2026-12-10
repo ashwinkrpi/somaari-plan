@@ -39,6 +39,9 @@ class Fake:
     def start(self, ctx):
         self.started.append(ctx.name)
 
+    def run_once(self, ctx, force=False, dry_run=False):
+        return f"ran:{ctx.name}:force={force}:dry={dry_run}"
+
 
 @pytest.fixture
 def fake():
@@ -108,6 +111,29 @@ def test_start_services(tmp_path, fake):
     app = create_app(db_path=tmp_path / "t.db", plugin_list=[fake])
     plugins.start_services(app)
     assert fake.started == ["fake"]
+
+
+def test_run_once_and_errors(tmp_path, fake):
+    app = create_app(db_path=tmp_path / "t.db", plugin_list=[fake])
+    assert plugins.run_once(app, "fake", force=True, dry_run=False) == "ran:fake:force=True:dry=False"
+    with pytest.raises(PluginError, match="not installed"):
+        plugins.run_once(app, "missing")
+    delattr(Fake, "run_once")
+    with pytest.raises(PluginError, match="does not support one-shot"):
+        plugins.run_once(app, "fake")
+
+
+def test_running_server_standalone_lifecycle(tmp_path):
+    import urllib.request
+    from app.__main__ import running_server
+
+    app = create_app(db_path=tmp_path / "t.db", plugin_list=[])
+    with running_server(app, host="127.0.0.1", port=0, threads=2) as (srv, port):
+        assert port > 0
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health") as resp:
+            assert resp.status == 200
+            assert resp.read() == b'{"ok":true}\n'
+    assert srv is not None
 
 
 def test_incompatible_plugin_is_skipped(monkeypatch, fake):

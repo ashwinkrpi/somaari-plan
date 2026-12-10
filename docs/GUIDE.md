@@ -72,8 +72,11 @@ uv run somaari-plan
 `.venv/bin/python -m app`.
 
 It prints `somaari-plan on http://0.0.0.0:8710`. Open **`http://<pi-address>:8710`** from any
-device on your network. Stop it with **Ctrl+C**. To have it start at boot and keep running
-without a terminal open, set it up as a service: see [Run as a service](#run-as-a-service).
+device on your network. Stop it with **Ctrl+C**. To run it as a standalone desktop app that exits
+when closed (no background service), use `uv sync --extra desktop` (with `--system-site-packages` on
+Raspberry Pi OS for GTK/WebKit2) and run `./run.sh` (`somaari-plan --desktop`, or `--web` for a
+loopback browser tab). To have the HTTP server start at boot for LAN/phone access, set it up as a
+service: see [Run as a service](#run-as-a-service).
 
 Your tasks live in `data/somaari.db` (SQLite), created on first start.
 
