@@ -5,5 +5,5 @@ Comment=Standalone task planner (pywebview desktop window)
 Exec=/home/ashwin/code/ai-projects/somaari-plan/run.sh
 Path=/home/ashwin/code/ai-projects/somaari-plan
 Terminal=false
-Categories=Office;Utility;
+Categories=Utility;
 StartupNotify=true

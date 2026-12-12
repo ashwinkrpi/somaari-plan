@@ -87,8 +87,8 @@ def main(argv=None):
             webview.create_window(
                 "somaari-plan",
                 url,
-                width=1180,
-                height=820,
+                width=1440,
+                height=900,
                 min_size=(780, 580),
             )
             webview.start(gui="gtk" if sys.platform != "win32" else "edgechromium")
