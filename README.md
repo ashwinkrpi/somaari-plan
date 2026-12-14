@@ -80,7 +80,7 @@ uv venv --system-site-packages && uv sync --extra desktop --extra telegram
 somaari-plan --run-plugin telegram   # one-shot daily Telegram digest (for cron)
 ```
 
-You can also launch **Somaari Plan** from the desktop app menu (`scripts/somaari-plan.desktop`).
+You can also launch **Somaari Plan** from the desktop app menu (`scripts/somaari-plan.desktop`), under **Utility**.
 
 **Start at boot (optional):** `uv run` stops when you close the terminal or restart the Pi.
 To keep it running for LAN/phone access, set it up as a systemd user service (no `sudo`): stop the copy above, then

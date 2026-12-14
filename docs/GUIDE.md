@@ -75,8 +75,10 @@ It prints `somaari-plan on http://0.0.0.0:8710`. Open **`http://<pi-address>:871
 device on your network. Stop it with **Ctrl+C**. To run it as a standalone desktop app that exits
 when closed (no background service), use `uv sync --extra desktop` (with `--system-site-packages` on
 Raspberry Pi OS for GTK/WebKit2) and run `./run.sh` (`somaari-plan --desktop`, or `--web` for a
-loopback browser tab). To have the HTTP server start at boot for LAN/phone access, set it up as a
-service: see [Run as a service](#run-as-a-service).
+loopback browser tab). If installed, the desktop-menu launcher is under **Utility**. Close and reopen
+the desktop app after updating it so the window uses the new code. Desktop mode uses the same
+`data/somaari.db` as the server. To have the HTTP server start at boot for LAN/phone access, set it up
+as a service: see [Run as a service](#run-as-a-service).
 
 Your tasks live in `data/somaari.db` (SQLite), created on first start.
 
