@@ -1,6 +1,6 @@
 import { el, swap } from "./dom.js";
 import { setDateFormat } from "./datefmt.js";
-import { loadToday, loadCal } from "./store.js";
+import { loadToday, loadCal, loadSettings, setSettingsCache } from "./store.js";
 
 const host = () => document.querySelector(".settings-host");
 let data = null;
@@ -167,16 +167,20 @@ async function save(ev) {
      plan: { capacity: parseInt(v("s-plan-cap").value, 10) || 4, weekends: v("s-plan-wk").checked } };
   try {
     data = await api("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    setSettingsCache(data);
     chain = [...data.ai.generate_chain];
     setDateFormat(data.ui.date_format);
     render("Settings saved.");
   } catch (e) { document.querySelector(".settings-host .status").textContent = "Not saved: " + e.message; }
 }
 
-export async function initSettings() {
+let started = false;
+export async function showSettings() {
+  if (started) return;
+  started = true;
   try {
-    [data, pluginsNode] = await Promise.all([api("/api/settings"), loadPlugins()]);
+    [data, pluginsNode] = await Promise.all([loadSettings(), loadPlugins()]);
     chain = [...data.ai.generate_chain];
     render();
-  } catch (e) { host().replaceChildren(el("p", { class: "empty" }, "Could not load settings.")); }
+  } catch (e) { started = false; host().replaceChildren(el("p", { class: "empty" }, "Could not load settings.")); }
 }

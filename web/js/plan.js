@@ -1,6 +1,6 @@
 import { el, swap } from "./dom.js";
 import { todayIso, addDays, weekStart, fmtDay } from "./dates.js";
-import { loadToday, loadCal } from "./store.js";
+import { loadToday, loadCal, loadSettings } from "./store.js";
 import { quickPane } from "./quick.js";
 import { loadSteps, stepInput } from "./steps.js";
 import { dateField, onFormatChange } from "./datefmt.js";
@@ -344,8 +344,14 @@ async function commit() {
   busy = false; render();
 }
 
+let started = false;
+let domDirty = false;
+
 function render(note) {
   if (typeof note === "string") msg = note;
+  const page = document.getElementById("page-new");
+  if (page && page.hidden) { domDirty = true; return; }
+  domDirty = false;
   const h = host();
   if (!h) return;
   const left = !draft ? inputs() : (draft.auto && autoView === "questions" ? questionsPanel() : preview());
@@ -355,12 +361,20 @@ function render(note) {
 
 async function loadPlanCfg() {
   try {
-    const r = await fetch("/api/settings");
-    if (r.ok) {
-      const s = await r.json();
-      if (s.plan) planCfg = s.plan;
-    }
+    const s = await loadSettings();
+    if (s.plan) planCfg = s.plan;
   } catch { /* defaults stay */ }
 }
 
-export function initPlan() { loadPlanCfg(); loadSteps(); onFormatChange(() => render()); render(); }
+export function showPlan() {
+  if (!started) {
+    started = true;
+    loadPlanCfg();
+    loadSteps();
+    onFormatChange(() => render());
+    render();
+    return;
+  }
+  loadPlanCfg();
+  if (domDirty) render();
+}

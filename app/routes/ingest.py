@@ -141,9 +141,9 @@ def preview():
     try:
         for idx, (kind, name, body, opt) in enumerate(inputs):
             parsed = mdparse.parse(body, "md" if kind == "file" else "text")
-            sha = _sha(body)
-            need_dates = opt["schedule"] == "in_text"
             norm_body = normalise(body)
+            sha = hashlib.sha256(norm_body.encode()).hexdigest()
+            need_dates = opt["schedule"] == "in_text"
             raw, ai = pipeline.analyse(parsed["candidates"], norm_body, kind, sha, today.isoformat(), cfg,
                                        need_dates, conn)
             t, sk = pipeline.finalise(raw, cfg, today)

@@ -218,3 +218,16 @@ def test_export_import_carries_moves(client, tmp_path):
     assert c3.post("/api/import", json=old).get_json() == {"added": 1, "skipped": 0}
     bad = {**j, "moves": [{"task_id": "x"}]}
     assert c3.post("/api/import", json=bad).status_code == 400
+
+
+def test_db_pragmas_and_indexes(tmp_path):
+    from app import create_app
+    p = tmp_path / "idx.db"
+    create_app(db_path=p)
+    conn = connect(p)
+    try:
+        assert conn.execute("PRAGMA synchronous").fetchone()[0] == 1  # NORMAL
+        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+        assert {"tasks_due", "tasks_closed", "tasks_open_due", "tasks_step", "task_moves_from", "task_moves_task"} <= names
+    finally:
+        conn.close()

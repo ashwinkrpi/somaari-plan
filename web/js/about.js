@@ -42,10 +42,13 @@ function render(d) {
       el("details", { class: "about-raw" }, el("summary", {}, "Show copied text"), el("pre", {}, d.text)))));
 }
 
-export async function initAbout() {
+let started = false;
+export async function showAbout() {
+  if (started) return;
+  started = true;
   try {
     const r = await fetch("/api/about");
     if (!r.ok) throw new Error();
     render(await r.json());
-  } catch (e) { host().replaceChildren(el("p", { class: "empty" }, "Could not load About.")); }
+  } catch (e) { started = false; host().replaceChildren(el("p", { class: "empty" }, "Could not load About.")); }
 }

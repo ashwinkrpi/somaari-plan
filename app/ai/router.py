@@ -1,4 +1,5 @@
 """The only place the app calls AI. decide = Jev; generate = LLM fallback chain."""
+from collections import OrderedDict
 import hashlib
 import json
 import os
@@ -9,7 +10,22 @@ from . import jev
 from .providers import mock, remote
 
 CHUNK = 40
-_cache = {}
+_CACHE_MAX = 128
+_cache = OrderedDict()
+
+
+def _cache_get(key):
+    if key not in _cache:
+        return None
+    _cache.move_to_end(key)
+    return _cache[key]
+
+
+def _cache_set(key, value):
+    _cache[key] = value
+    _cache.move_to_end(key)
+    while len(_cache) > _CACHE_MAX:
+        _cache.popitem(last=False)
 
 
 def mocking():
@@ -49,8 +65,9 @@ def decide(state, questions, set_name="adhoc", version="1", cfg=None):
     provider = "mock_jev" if mocking() else "jev"
     model = cfg["jev_model"]
     key = _key(provider, model, set_name, version, state, questions)
-    if key in _cache:
-        return {"ok": True, "answers": _cache[key], "provider": provider, "model": model, "cached": True}
+    cached = _cache_get(key)
+    if cached is not None:
+        return {"ok": True, "answers": cached, "provider": provider, "model": model, "cached": True}
     started = time.time()
     try:
         if mocking():
@@ -62,7 +79,7 @@ def decide(state, questions, set_name="adhoc", version="1", cfg=None):
         return {"ok": False, "answers": None, "provider": provider, "model": model,
                 "fallback": fallback_mode(cfg), "error": str(e)}
     _log(provider, model, usage.get("input_tokens", 0), started, True)
-    _cache[key] = answers
+    _cache_set(key, answers)
     return {"ok": True, "answers": answers, "provider": provider, "model": model, "cached": False}
 
 
@@ -74,7 +91,7 @@ def _parse_json(text):
     return json.loads(t)
 
 
-def generate(prompt, expect_json=False, version="1", cfg=None):
+def generate(prompt, expect_json=False, version="1", cfg=None, cache=True):
     """Try the chain in order; one retry per provider on bad JSON/failure, then next.
     Returns {ok, text, data, provider, error}."""
     cfg = cfg or config.load_ai()
@@ -85,10 +102,12 @@ def generate(prompt, expect_json=False, version="1", cfg=None):
     for pid in chain:
         provider = "mock_llm" if mocking() else pid
         asked = "mock" if mocking() else remote.requested(pid, cfg)
-        key = _key(provider, asked, version, prompt, expect_json)
-        if key in _cache:
-            text, data = _cache[key]
-            return {"ok": True, "text": text, "data": data, "provider": provider, "cached": True}
+        key = _key(provider, asked, version, prompt, expect_json) if cache else None
+        if cache:
+            cached = _cache_get(key)
+            if cached is not None:
+                text, data = cached
+                return {"ok": True, "text": text, "data": data, "provider": provider, "cached": True}
         for _ in range(2):
             started = time.time()
             try:
@@ -101,7 +120,8 @@ def generate(prompt, expect_json=False, version="1", cfg=None):
             model = getattr(text, "model", "") or asked
             _log(provider, model, getattr(text, "input_tokens", 0), started, True)
             text = str(text)
-            _cache[key] = (text, data)
+            if cache:
+                _cache_set(key, (text, data))
             return {"ok": True, "text": text, "data": data, "provider": provider, "model": model, "cached": False}
     return {"ok": False, "text": None, "data": None, "provider": None, "error": last}
 
@@ -133,6 +153,7 @@ def test_provider(name, cfg=None):
                 "ms": int((time.time() - started) * 1000), "error": r.get("error")}
     if name not in config.GENERATE_PROVIDERS:
         return {"ok": False, "error": "unknown provider"}
-    r = generate("Reply with the single word: ok", cfg=dict(cfg, generate_chain=[name]), version="ping-" + str(time.time()))
+    r = generate("Reply with the single word: ok", cfg=dict(cfg, generate_chain=[name]),
+                 version="ping-" + str(time.time()), cache=False)
     return {"ok": r["ok"], "provider": r.get("provider"), "model": r.get("model"),
             "ms": int((time.time() - started) * 1000), "error": r.get("error")}

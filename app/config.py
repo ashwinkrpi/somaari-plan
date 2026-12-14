@@ -1,10 +1,12 @@
 """Config: config.toml + env + CLI. Precedence: CLI > env > config.toml > defaults."""
 import os
+import time
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULTS = {"host": "0.0.0.0", "port": 8710, "threads": 4}
+_TOML_CACHE = {}
 
 
 class ConfigError(ValueError):
@@ -17,10 +19,21 @@ def config_path():
 
 def load_toml(path=None):
     path = Path(path) if path else config_path()
-    if not path.is_file():
+    try:
+        st = path.stat()
+    except OSError:
         return {}
+    key = str(path)
+    stamp = (st.st_mtime_ns, st.st_size, st.st_ino)
+    cached = _TOML_CACHE.get(key)
+    if cached and cached[0] == stamp and (time.time_ns() - st.st_mtime_ns) >= 50_000_000:
+        return cached[1]
     with path.open("rb") as f:
-        return tomllib.load(f)
+        data = tomllib.load(f)
+    if len(_TOML_CACHE) >= 16:
+        _TOML_CACHE.clear()
+    _TOML_CACHE[key] = (stamp, data)
+    return data
 
 
 def validate_port(value):
@@ -33,9 +46,9 @@ def validate_port(value):
     return port
 
 
-def resolve_server(cli_host=None, cli_port=None, env=None, toml_path=None):
+def resolve_server(cli_host=None, cli_port=None, env=None, toml_path=None, raw=None):
     env = os.environ if env is None else env
-    server = load_toml(toml_path).get("server", {})
+    server = (load_toml(toml_path) if raw is None else raw).get("server", {})
     host = cli_host or env.get("SOMAARI_HOST") or server.get("host") or DEFAULTS["host"]
     port = cli_port or env.get("SOMAARI_PORT") or server.get("port") or DEFAULTS["port"]
     threads = int(server.get("threads", DEFAULTS["threads"]))
@@ -59,8 +72,8 @@ AI_DEFAULTS = {
 MODEL_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._/:@")
 
 
-def load_ai(path=None):
-    raw = load_toml(path).get("ai", {})
+def load_ai(path=None, raw=None):
+    raw = (load_toml(path) if raw is None else raw).get("ai", {})
     ai = {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v)
           for k, v in AI_DEFAULTS.items()}
     for k, v in raw.items():
@@ -127,8 +140,8 @@ DATE_FORMATS = ("dd/mm/yyyy", "mm/dd/yyyy", "yyyy-mm-dd")
 UI_DEFAULTS = {"date_format": "dd/mm/yyyy"}
 
 
-def load_ui(path=None):
-    raw = load_toml(path).get("ui", {})
+def load_ui(path=None, raw=None):
+    raw = (load_toml(path) if raw is None else raw).get("ui", {})
     ui = dict(UI_DEFAULTS)
     if raw.get("date_format") in DATE_FORMATS:
         ui["date_format"] = raw["date_format"]
@@ -152,8 +165,8 @@ def validate_ui(data):
 PLAN_DEFAULTS = {"capacity": 4, "weekends": False}
 
 
-def load_plan(path=None):
-    raw = load_toml(path).get("plan", {})
+def load_plan(path=None, raw=None):
+    raw = (load_toml(path) if raw is None else raw).get("plan", {})
     plan = dict(PLAN_DEFAULTS)
     cap = raw.get("capacity")
     if isinstance(cap, int) and not isinstance(cap, bool) and 1 <= cap <= 20:
@@ -208,11 +221,12 @@ def save_ai(ai, path=None):
 def save_section(name, values, path=None):
     """Replace one [section] of config.toml, keeping the others ([server], [ai], [ui])."""
     path = Path(path) if path else config_path()
-    data = load_toml(path)
+    data = dict(load_toml(path))
     data[name] = values
     tmp = path.with_suffix(".tmp")
     tmp.write_text(dump_toml(data), encoding="utf-8")
     tmp.replace(path)
+    _TOML_CACHE.pop(str(path), None)
 
 
 # ---- Plugin settings ([plugins.<name>] in config.toml, D-21) ----
@@ -224,13 +238,14 @@ def load_plugin(name, path=None):
 def save_plugin(name, values, path=None):
     """Replace [plugins.<name>], keeping every other section and plugin."""
     path = Path(path) if path else config_path()
-    data = load_toml(path)
-    plugins = data.get("plugins") if isinstance(data.get("plugins"), dict) else {}
+    data = dict(load_toml(path))
+    plugins = dict(data.get("plugins")) if isinstance(data.get("plugins"), dict) else {}
     plugins[name] = values
     data["plugins"] = plugins
     tmp = path.with_suffix(".tmp")
     tmp.write_text(dump_toml(data), encoding="utf-8")
     tmp.replace(path)
+    _TOML_CACHE.pop(str(path), None)
 
 
 def load_dotenv(path=None):

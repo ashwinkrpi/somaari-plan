@@ -38,6 +38,7 @@ body{background:var(--page-bg);background-attachment:fixed;color:var(--fg);font:
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 [hidden]{display:none!important}
+.page{contain:style}
 .shell{display:flex;flex-wrap:wrap;min-height:100vh}
 .panel{flex:1 1 240px;background:var(--panel-bg);color:var(--panel-fg);padding:24px 20px;display:flex;flex-direction:column;gap:20px}
 .main{flex:999 1 640px;padding:28px 36px;min-width:0}

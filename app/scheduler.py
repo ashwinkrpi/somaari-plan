@@ -91,35 +91,34 @@ def rank_plans(plans):
 
 def _order_after_deps(items):
     """Keep heading/item order; move any item saying 'after X' / 'only after X' after matching step/title X."""
-    ordered = list(items)
-    n = len(ordered)
+    n = len(items)
     if n < 2:
-        return ordered
+        return list(items)
+    entries = []
+    for item in items:
+        m = _AFTER_RE.search(f"{item.get('title', '')} {item.get('notes', '')}")
+        target = m.group(1).strip().lower() if m else ""
+        if len(target) < 2:
+            target = ""
+        hay = f"{item.get('step', '')} {item.get('title', '')}".lower()
+        entries.append((item, target, hay))
     for _ in range(n):
         moved = False
-        for i, item in enumerate(ordered):
-            blob = f"{item.get('title', '')} {item.get('notes', '')}"
-            m = _AFTER_RE.search(blob)
-            if not m:
-                continue
-            target = m.group(1).strip().lower()
-            if len(target) < 2:
+        for i, (_, target, _) in enumerate(entries):
+            if not target:
                 continue
             latest = -1
-            for j, cand in enumerate(ordered):
-                if j == i:
-                    continue
-                hay = f"{cand.get('step', '')} {cand.get('title', '')}".lower()
-                if target in hay:
+            for j, (_, _, hay) in enumerate(entries):
+                if j != i and target in hay:
                     latest = j
             if latest > i:
-                ordered.insert(latest + 1, ordered[i])
-                ordered.pop(i)
+                entries.insert(latest + 1, entries[i])
+                entries.pop(i)
                 moved = True
                 break
         if not moved:
             break
-    return ordered
+    return [e[0] for e in entries]
 
 
 def _collapse_by_step(tasks, plan):
@@ -189,21 +188,38 @@ def _prepare_plan_tasks(plan, granularity):
     return ordered
 
 
-def _simulate_place(order, plan_tasks, start, capacity, weekends, booked):
+def _simulate_place(order, plan_tasks, start, capacity, weekends, booked, need_placements=True):
     used = dict(booked or {})
     d = start
-    placements = {}
+    placements = {} if need_placements else None
     ranges = {}
     for idx in order:
         tasks = plan_tasks[idx]
-        dates_for_plan = []
+        if not tasks:
+            if need_placements:
+                placements[idx] = []
+            ranges[idx] = None
+            continue
+        first_d = last_d = None
+        dates_for_plan = [] if need_placements else None
         for _ in tasks:
-            while (not weekends and d.weekday() >= 5) or used.get(d, 0) >= capacity:
-                d += timedelta(days=1)
-            dates_for_plan.append(d)
+            while True:
+                if not weekends and d.weekday() >= 5:
+                    d += timedelta(days=7 - d.weekday())
+                    continue
+                if used.get(d, 0) >= capacity:
+                    d += timedelta(days=1)
+                    continue
+                break
+            if first_d is None:
+                first_d = d
+            last_d = d
+            if need_placements:
+                dates_for_plan.append(d)
             used[d] = used.get(d, 0) + 1
-        placements[idx] = dates_for_plan
-        ranges[idx] = (dates_for_plan[0], dates_for_plan[-1]) if dates_for_plan else None
+        if need_placements:
+            placements[idx] = dates_for_plan
+        ranges[idx] = (first_d, last_d)
     return placements, ranges
 
 
@@ -220,7 +236,7 @@ def auto_fill(plans, start, capacity=4, weekends=False, booked=None, granularity
     order = list(included_idx)
     # Deadline pull-forward: if a plan with a deadline misses it behind a plan with no or later deadline, move it earlier.
     for _ in range(len(order) * len(order) + 1):
-        _, ranges = _simulate_place(order, plan_tasks, start, capacity, weekends, booked)
+        _, ranges = _simulate_place(order, plan_tasks, start, capacity, weekends, booked, need_placements=False)
         pulled = False
         for pos, idx in enumerate(order):
             dl = deadlines[idx]

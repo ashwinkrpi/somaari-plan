@@ -1,4 +1,5 @@
 import { el } from "./dom.js";
+import { loadSettings } from "./store.js";
 
 // User-chosen date format ([ui] date_format in config.toml, set on the Settings page).
 // Native <input type=date> shows the browser's locale format (often mm/dd/yyyy) and can't be changed,
@@ -10,8 +11,8 @@ export const onFormatChange = (fn) => { subs.add(fn); };
 
 export async function loadDateFormat() {
   try {
-    const r = await fetch("/api/settings");
-    if (r.ok) setDateFormat((await r.json()).ui?.date_format, false);
+    const s = await loadSettings();
+    setDateFormat(s.ui?.date_format, false);
   } catch (e) { /* keep the default */ }
 }
 export function setDateFormat(f, notify = true) {

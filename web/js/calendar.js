@@ -52,8 +52,13 @@ function dayView(m) {
   return list.length ? el("ol", { class: "rows" }, list.map((t) => taskRow(t, "c"))) : el("p", { class: "empty" }, "No tasks on " + fmtDay(cal.anchor) + ".");
 }
 
+let started = false;
+let domDirty = false;
+
 export function renderCalendar() {
   const page = document.getElementById("page-calendar");
+  if (page.hidden) { domDirty = true; return; }
+  domDirty = false;
   document.getElementById("h-calendar").textContent = rangeLabel(cal.view, cal.anchor);
   for (const b of page.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === cal.view));
   const m = byDate();
@@ -62,13 +67,19 @@ export function renderCalendar() {
   swap(page.querySelector(".cal-body"), body);
 }
 
-export function initCalendar() {
-  const page = document.getElementById("page-calendar");
-  for (const b of page.querySelectorAll("[data-view]")) b.addEventListener("click", () => { cal.view = b.dataset.view; fetchRange(); });
-  page.querySelector("[data-nav=prev]").addEventListener("click", () => step(-1));
-  page.querySelector("[data-nav=next]").addEventListener("click", () => step(1));
-  page.querySelector("[data-nav=today]").addEventListener("click", () => { cal.anchor = todayIso(); fetchRange(); });
-  subscribe(renderCalendar);
-  onEditChange(renderCalendar);
-  fetchRange();
+export function showCalendar() {
+  if (!started) {
+    started = true;
+    const page = document.getElementById("page-calendar");
+    for (const b of page.querySelectorAll("[data-view]")) b.addEventListener("click", () => { cal.view = b.dataset.view; fetchRange(); });
+    page.querySelector("[data-nav=prev]").addEventListener("click", () => step(-1));
+    page.querySelector("[data-nav=next]").addEventListener("click", () => step(1));
+    page.querySelector("[data-nav=today]").addEventListener("click", () => { cal.anchor = todayIso(); fetchRange(); });
+    subscribe(renderCalendar);
+    onEditChange(renderCalendar);
+    fetchRange();
+    return;
+  }
+  if (state.calDirty) fetchRange();
+  else if (domDirty) renderCalendar();
 }

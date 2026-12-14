@@ -1,19 +1,34 @@
 import { loadToday } from "./store.js";
-import "./today.js";
-import { initCalendar } from "./calendar.js";
-import { initDashboard } from "./dashboard.js";
-import { initSettings } from "./settings.js";
-import { initPlan } from "./plan.js";
-import { initDone } from "./done.js";
-import { initAbout } from "./about.js";
+import { showToday } from "./today.js";
+import { showCalendar } from "./calendar.js";
+import { initDashboard, showDashboard } from "./dashboard.js";
+import { showSettings } from "./settings.js";
+import { showPlan } from "./plan.js";
+import { showDone } from "./done.js";
+import { showAbout } from "./about.js";
 import { loadDateFormat } from "./datefmt.js";
 import { IST } from "./dates.js";
 
 const ROUTES = ["today", "calendar", "dashboard", "done", "new", "settings", "about"];
+const SHOW = {
+  today: showToday,
+  calendar: showCalendar,
+  dashboard: showDashboard,
+  done: showDone,
+  new: showPlan,
+  settings: showSettings,
+  about: showAbout,
+};
+let settingsReady = Promise.resolve();
 
 function route() {
   const r = location.hash.replace(/^#\/?/, "");
   return ROUTES.includes(r) ? r : "today";
+}
+
+async function activate(cur) {
+  if (cur !== "today") await settingsReady;
+  if (route() === cur) SHOW[cur]?.();
 }
 
 function render() {
@@ -24,6 +39,7 @@ function render() {
     else b.removeAttribute("aria-current");
   }
   document.title = "somaari-plan";
+  activate(cur);
 }
 
 function isoWeek(d) {
@@ -49,12 +65,7 @@ for (const b of document.querySelectorAll(".nav")) {
 }
 window.addEventListener("hashchange", render);
 renderDate();
+settingsReady = loadDateFormat();
 render();
-await loadDateFormat();   // before pages render dates
 loadToday();
-initCalendar();
-initDashboard();
-initSettings();
-initPlan();
-initDone();
-initAbout();
+initDashboard(settingsReady);

@@ -108,23 +108,31 @@ def import_():
         clean.append((c, sid, t.get("id")))
     conn = open_db()
     try:
+        existing_src = {
+            (r["kind"], r["content_sha"], r["created_at"]): r["id"]
+            for r in conn.execute("SELECT id, kind, content_sha, created_at FROM sources")
+        }
+        existing_tasks = {
+            (r["title"], r["due_date"], r["created_at"])
+            for r in conn.execute("SELECT title, due_date, created_at FROM tasks")
+        }
         idmap = {}
         for old, c in clean_src.items():
-            row = conn.execute("SELECT id FROM sources WHERE kind=? AND content_sha=? AND created_at=?",
-                               (c["kind"], c["content_sha"], c["created_at"])).fetchone()
-            if row:
-                idmap[old] = row["id"]
+            skey = (c["kind"], c["content_sha"], c["created_at"])
+            sid_existing = existing_src.get(skey)
+            if sid_existing is not None:
+                idmap[old] = sid_existing
             else:
                 cur = conn.execute(f"INSERT INTO sources ({', '.join(c)}) VALUES ({', '.join('?' * len(c))})", list(c.values()))
-                idmap[old] = cur.lastrowid
+                idmap[old] = existing_src[skey] = cur.lastrowid
         added = skipped = 0
         task_ids = {}   # backup task id -> new id, for added tasks only
         for c, sid, old in clean:
-            dup = conn.execute("SELECT 1 FROM tasks WHERE title=? AND due_date=? AND created_at=?",
-                               (c["title"], c["due_date"], c["created_at"])).fetchone()
-            if dup:
+            tkey = (c["title"], c["due_date"], c["created_at"])
+            if tkey in existing_tasks:
                 skipped += 1
                 continue
+            existing_tasks.add(tkey)
             c = {**c, "source_id": idmap.get(sid)}
             cur = conn.execute(f"INSERT INTO tasks ({', '.join(c)}) VALUES ({', '.join('?' * len(c))})", list(c.values()))
             if isinstance(old, int):

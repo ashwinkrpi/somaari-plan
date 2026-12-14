@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS tasks (
   closed_at   TEXT
 );
 CREATE INDEX IF NOT EXISTS tasks_due ON tasks(due_date);
+CREATE INDEX IF NOT EXISTS tasks_closed ON tasks(closed_at DESC, id DESC) WHERE closed_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS tasks_open_due ON tasks(due_date) WHERE closed_at IS NULL;
+CREATE INDEX IF NOT EXISTS tasks_step ON tasks(step, created_at) WHERE step IS NOT NULL AND step <> '';
 
 CREATE TABLE IF NOT EXISTS task_moves (
   id          INTEGER PRIMARY KEY,
@@ -38,6 +41,7 @@ CREATE TABLE IF NOT EXISTS task_moves (
   moved_at    TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS task_moves_from ON task_moves(from_date);
+CREATE INDEX IF NOT EXISTS task_moves_task ON task_moves(task_id);
 
 CREATE TABLE IF NOT EXISTS ai_cache (
   key         TEXT PRIMARY KEY,

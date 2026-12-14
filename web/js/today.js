@@ -19,16 +19,21 @@ export function taskRow(t, prefix = "t") {
     el("div", { class: "row-act" }, editButton(t, prefix), btn));
 }
 
+let dirty = false;
+
 export function renderToday() {
   const page = document.getElementById("page-today");
   const n = openToday();
   document.getElementById("h-today").textContent = `Today (${n} open)`;
   document.getElementById("nav-today").textContent = `${n} open`;
+  if (page.hidden) { dirty = true; return; }
+  dirty = false;
   swap(page.querySelector(".list-host"),
     state.error ? el("div", { class: "empty", role: "alert" }, state.error + " ", el("button", { type: "button", class: "set-btn", onclick: loadToday }, "Try again"))
     : !state.loaded ? el("p", { class: "empty" }, "Loading…")
     : state.today.length ? el("ol", { class: "rows" }, state.today.map((t) => taskRow(t, "t")))
     : el("p", { class: "empty" }, "Nothing planned for today."));
 }
+export function showToday() { if (dirty) renderToday(); }
 subscribe(renderToday);
 onEditChange(renderToday);

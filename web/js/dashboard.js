@@ -5,7 +5,8 @@ import { subscribe, toggleDone, saveTask } from "./store.js";
 import { editButton, editForm, isEditing, onEditChange } from "./editor.js";
 
 const LANES = ["High", "Medium", "Low"];
-const db = { anchor: weekStart(todayIso()), tasks: [], lastMoved: 0, error: "", moving: null, status: "" };
+const db = { anchor: weekStart(todayIso()), tasks: [], lastMoved: 0, error: "", moving: null, status: "", domDirty: false };
+let ready = Promise.resolve();
 
 async function load() {
   const from = addDays(db.anchor, -7), to = addDays(db.anchor, 6);
@@ -15,6 +16,7 @@ async function load() {
     if (!r.ok || !m.ok) throw new Error("Could not load tasks");
     db.tasks = await r.json(); db.lastMoved = (await m.json()).moved; db.error = "";
   } catch (e) { db.error = e.message; }
+  await ready;
   render();
 }
 
@@ -106,6 +108,8 @@ function render() {
   const s = summarise(db.tasks, db.anchor, db.lastMoved);
   const cur = db.anchor === weekStart(todayIso());
   document.getElementById("nav-dash").textContent = cur ? `${s.done}/${s.planned}` : "";
+  if (page.hidden) { db.domDirty = true; return; }
+  db.domDirty = false;
   const host = page.querySelector(".dash-host");
   if (db.error) { swap(host, el("p", { class: "empty", role: "alert" }, db.error)); return; }
   swap(host,
@@ -120,4 +124,11 @@ function render() {
 }
 function step(n) { db.anchor = addDays(db.anchor, 7 * n); db.status = ""; load(); }
 
-export function initDashboard() { subscribe(load); onEditChange(render); onFormatChange(render); load(); }
+export function initDashboard(settingsReady = Promise.resolve()) {
+  ready = settingsReady;
+  subscribe(load);
+  onEditChange(render);
+  onFormatChange(render);
+  load();
+}
+export function showDashboard() { if (db.domDirty) render(); }

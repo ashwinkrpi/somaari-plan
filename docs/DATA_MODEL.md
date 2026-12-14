@@ -32,6 +32,9 @@ CREATE TABLE tasks (
   closed_at   TEXT                  -- NULL = open
 );
 CREATE INDEX tasks_due ON tasks(due_date);
+CREATE INDEX tasks_closed ON tasks(closed_at DESC, id DESC) WHERE closed_at IS NOT NULL;
+CREATE INDEX tasks_open_due ON tasks(due_date) WHERE closed_at IS NULL;
+CREATE INDEX tasks_step ON tasks(step, created_at) WHERE step IS NOT NULL AND step <> '';
 
 CREATE TABLE task_moves (          -- D-07: one row per due_date change (drag, Move, edit, reopen)
   id          INTEGER PRIMARY KEY,
@@ -41,6 +44,7 @@ CREATE TABLE task_moves (          -- D-07: one row per due_date change (drag, M
   moved_at    TEXT NOT NULL         -- ISO 8601 with +05:30
 );
 CREATE INDEX task_moves_from ON task_moves(from_date);
+CREATE INDEX task_moves_task ON task_moves(task_id);
 
 CREATE TABLE ai_cache (
   key         TEXT PRIMARY KEY,     -- sha256(provider + model + prompt/question-set version + state)

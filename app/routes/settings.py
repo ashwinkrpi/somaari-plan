@@ -6,10 +6,11 @@ bp = Blueprint("settings", __name__)
 
 
 def _payload():
-    host, port, threads = config.resolve_server()
-    return {"ai": config.load_ai(), "providers": list(config.GENERATE_PROVIDERS), "modes": list(config.MODES),
-            "ui": config.load_ui(), "date_formats": list(config.DATE_FORMATS),
-            "plan": config.load_plan(),
+    raw = config.load_toml()
+    host, port, threads = config.resolve_server(raw=raw)
+    return {"ai": config.load_ai(raw=raw), "providers": list(config.GENERATE_PROVIDERS), "modes": list(config.MODES),
+            "ui": config.load_ui(raw=raw), "date_formats": list(config.DATE_FORMATS),
+            "plan": config.load_plan(raw=raw),
             "server": {"host": host, "port": port, "threads": threads, "note": "Changing these needs a restart."}}
 
 

@@ -207,3 +207,31 @@ def test_settings_date_format(client, tmp_path):
     assert client.put("/api/settings", json={"ai": {"mode": "off"}, "ui": {"date_format": "?"}}).status_code == 400
     assert client.get("/api/settings").get_json()["ai"]["mode"] == "jev"
     assert "[ui]" in (tmp_path / "config.toml").read_text()
+
+
+def test_router_cache_bounded_and_ping_not_cached(monkeypatch):
+    mock.RESPONDER = lambda s, q: mock.fake_answers(q)
+    monkeypatch.setattr(router, "_CACHE_MAX", 2)
+    router.decide("s1", QS)
+    router.decide("s2", QS)
+    router.decide("s1", QS)          # refresh s1 as most recent
+    router.decide("s3", QS)          # evicts s2, keeps s1 and s3
+    assert len(router._cache) == 2
+    assert router.decide("s1", QS)["cached"] is True
+    assert router.decide("s2", QS)["cached"] is False
+    before = len(router._cache)
+    router.test_provider("openrouter_free")
+    assert len(router._cache) == before
+
+
+def test_config_toml_cache_invalidates_on_save_and_edit(tmp_path):
+    import os, time
+    p = tmp_path / "c.toml"
+    p.write_text('[ui]\ndate_format = "dd/mm/yyyy"\n', encoding="utf-8")
+    past = time.time() - 1.0
+    os.utime(p, (past, past))
+    assert config.load_toml(p) is config.load_toml(p)
+    config.save_section("ui", {"date_format": "yyyy-mm-dd"}, path=p)
+    assert config.load_ui(p)["date_format"] == "yyyy-mm-dd"
+    p.write_text('[ui]\ndate_format = "mm/dd/yyyy"\n', encoding="utf-8")
+    assert config.load_ui(p)["date_format"] == "mm/dd/yyyy"

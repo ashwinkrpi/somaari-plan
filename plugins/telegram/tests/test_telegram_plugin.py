@@ -172,3 +172,18 @@ def test_run_once_dry_run_and_scheduled(tmp_path, monkeypatch):
 
     res3 = p.run_once(ctx, force=True)
     assert res3 == "Daily message sent." and len(sent) == 2
+
+
+def test_state_caches_until_file_changes(tmp_path, monkeypatch):
+    import os, time
+    st = schedule.State(tmp_path)
+    assert st.last_sent() is None
+    st.mark("2026-11-24")
+    past = time.time() - 1.0
+    os.utime(st.path, (past, past))
+    assert st.last_sent() == "2026-11-24"
+    monkeypatch.setattr(type(st.path), "read_text", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("should use cache")))
+    assert st.last_sent() == "2026-11-24"
+    monkeypatch.undo()
+    st.path.write_text('{"last_sent": "2026-11-25"}', encoding="utf-8")
+    assert st.last_sent() == "2026-11-25"

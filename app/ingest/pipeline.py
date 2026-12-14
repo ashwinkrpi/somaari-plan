@@ -1,9 +1,10 @@
 """Candidates -> decisions. Code parses, Jev answers typed questions, code applies thresholds
 and resolves dates. The LLM chain is used only for prose rewrite and mode=llm extraction."""
+from datetime import date
+import functools
 import hashlib
 import json
 import re
-from datetime import date
 
 from .. import dates, quickparse
 from ..ai import questions as Q
@@ -15,6 +16,7 @@ PROMPTS = ROOT / "app" / "prompts"
 PRI = {"H": "High", "M": "Medium", "L": "Low"}
 
 
+@functools.lru_cache(maxsize=8)
 def _prompt(name):
     return "\n".join(l for l in (PROMPTS / name).read_text().splitlines() if not l.startswith("# v"))
 
@@ -124,8 +126,9 @@ def _jev_lines(lines, today, cfg, need_dates, notes):
             l["m"] = float(_val(a, "m_" + i, "noul") or 0.0)
             l["d"] = float(_val(a, "d_" + i, "noul") or 0.0)
     if need_dates:   # code reads dates first (finalise); Jev date parts only for lines the rules can't read
+        today_date = date.fromisoformat(today)
         dated = [l for l in out if l.get("d", 0) >= 0.5 and l["t"] >= cfg["thresholds"]["task_review"]
-                 and _code_date(l["text"], date.fromisoformat(today))[0] is None]
+                 and _code_date(l["text"], today_date)[0] is None]
         for batch in router.chunk(dated, 40):
             r = router.decide(Q.line_state(batch, today), Q.date_questions(batch), "dates", Q.VERSION, cfg)
             if not r["ok"]:

@@ -5,10 +5,13 @@ import { dateField, onFormatChange } from "./datefmt.js";
 
 // Done page: finished tasks, newest first, grouped by the week they were closed (D-09). Archive = done.
 const LIMIT = 500;
-const dn = { q: "", tasks: [], loaded: false, error: "", status: "", picking: null, pickDate: "" };
+const dn = { q: "", tasks: [], loaded: false, dirty: true, domDirty: false, error: "", status: "", picking: null, pickDate: "" };
 let timer = null;
+let started = false;
+const isVisible = () => !document.getElementById("page-done").hidden;
 
 async function load() {
+  dn.dirty = false;
   try {
     const r = await fetch(`/api/done?limit=${LIMIT}` + (dn.q ? `&q=${encodeURIComponent(dn.q)}` : ""));
     if (!r.ok) throw new Error("Could not load done tasks");
@@ -70,6 +73,8 @@ function groups() {
 
 function render() {
   const page = document.getElementById("page-done");
+  if (page.hidden) { dn.domDirty = true; return; }
+  dn.domDirty = false;
   document.getElementById("h-done").textContent = dn.loaded && !dn.q ? `Done (${dn.tasks.length}${dn.tasks.length >= LIMIT ? "+" : ""})` : "Done";
   const body = dn.error ? el("p", { class: "empty", role: "alert" }, dn.error + " ", el("button", { type: "button", class: "set-btn", onclick: load }, "Try again"))
     : !dn.loaded ? el("p", { class: "empty" }, "Loading…")
@@ -81,13 +86,17 @@ function render() {
   swap(page.querySelector(".done-host"), el("p", { class: "status", role: "status" }, dn.status), body);
 }
 
-export function initDone() {
-  const q = document.getElementById("done-q");
-  q.addEventListener("input", () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => { dn.q = q.value.trim(); dn.status = ""; load(); }, 250);
-  });
-  subscribe(load);
-  onFormatChange(render);
-  load();
+export function showDone() {
+  if (!started) {
+    started = true;
+    const q = document.getElementById("done-q");
+    q.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { dn.q = q.value.trim(); dn.status = ""; load(); }, 250);
+    });
+    subscribe(() => { if (isVisible()) load(); else dn.dirty = true; });
+    onFormatChange(() => { if (isVisible()) render(); else dn.domDirty = true; });
+  }
+  if (dn.dirty) load();
+  else if (dn.domDirty) render();
 }

@@ -1,9 +1,23 @@
 import { todayIso } from "./dates.js";
 
 const subs = new Set();
-export const state = { today: [], cal: [], calRange: null, error: "", loaded: false };
+export const state = { today: [], cal: [], calRange: null, calDirty: false, error: "", loaded: false };
 export const subscribe = (fn) => { subs.add(fn); };
 const emit = () => subs.forEach((fn) => fn());
+
+let settingsPromise = null;
+export function loadSettings(force = false) {
+  if (!settingsPromise || force) {
+    settingsPromise = fetch("/api/settings").then(async (r) => {
+      if (!r.ok) throw new Error("Could not load settings");
+      return r.json();
+    }).catch((e) => { settingsPromise = null; throw e; });
+  }
+  return settingsPromise;
+}
+export function setSettingsCache(data) {
+  settingsPromise = Promise.resolve(data);
+}
 
 async function getTasks(from, to) {
   const r = await fetch(`/api/tasks?from=${from}&to=${to}`);
@@ -24,6 +38,12 @@ export async function loadToday() {
 export async function loadCal(range) {
   if (range) state.calRange = range;
   if (!state.calRange) return;
+  const calPage = document.getElementById("page-calendar");
+  if (calPage && calPage.hidden && !range) {
+    state.calDirty = true;
+    return;
+  }
+  state.calDirty = false;
   try { state.cal = await getTasks(...state.calRange); state.error = ""; }
   catch (e) { state.error = e.message; }
   emit();
