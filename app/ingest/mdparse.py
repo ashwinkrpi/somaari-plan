@@ -11,14 +11,21 @@ _FENCE = re.compile(r"^\s*(```|~~~)")
 _LINK_ONLY = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\[[^\]]*\]\([^)]*\)|<?https?://\S+>?)\s*$")
 _CHECK = re.compile(r"^\[( |x|X)\]\s+")
 _STEP_PREFIX = re.compile(r"^\s*(?:step\s*\d+\s*[:.\-–—]?\s*|later\s*[:\-–—]\s*)", re.I)
+_MD_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+_MD_BOLD = re.compile(r"(\*\*|__)(.+?)\1")
+_MD_ITALIC = re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])")
+_PARENS = re.compile(r"\([^)]*\)")
+_WS = re.compile(r"\s+")
+_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")
+_HR = re.compile(r"[-*_]{3,}")
 
 
 def _plain(s):
-    s = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", s)
-    s = re.sub(r"(\*\*|__)(.+?)\1", r"\2", s)
-    s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\1", s)
+    s = _MD_LINK.sub(r"\1", s)
+    s = _MD_BOLD.sub(r"\2", s)
+    s = _MD_ITALIC.sub(r"\1", s)
     s = s.replace("`", "")
-    return re.sub(r"\s+", " ", s).strip()
+    return _WS.sub(" ", s).strip()
 
 
 def clean_title(s, limit=TITLE_MAX):
@@ -32,7 +39,7 @@ def _cap(s):
 
 def clean_step(s):
     s = _STEP_PREFIX.sub("", s)
-    s = _plain(re.sub(r"\([^)]*\)", " ", s)).rstrip(":").strip()
+    s = _plain(_PARENS.sub(" ", s)).rstrip(":").strip()
     if len(s) > STEP_MAX:
         cut = s[:STEP_MAX]
         if s[STEP_MAX] != " " and " " in cut:
@@ -42,7 +49,7 @@ def clean_step(s):
 
 
 def _sentences(p):
-    return [x.strip() for x in re.split(r"(?<=[.!?])\s+", p) if x.strip()]
+    return [x.strip() for x in _SENT_SPLIT.split(p) if x.strip()]
 
 
 def _strip_front_matter(lines):
@@ -56,7 +63,9 @@ def _strip_front_matter(lines):
 def parse(text, kind="md"):
     """Return {title, candidates}. Candidate: {step, text, notes, from} with from = list | heading | prose.
     kind='text' (pasted) turns paragraph sentences into prose candidates only when it has no list items."""
-    lines = _strip_front_matter(text.replace("\r\n", "\n").replace("\r", "\n").split("\n"))
+    if "\r" in text:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = _strip_front_matter(text.split("\n"))
     title = ""
     sections = []   # {step, heading, items:[{text,notes}], paras:[str], code:bool, content:bool}
 
@@ -98,7 +107,7 @@ def parse(text, kind="md"):
         if not s:
             flush_para()
             continue
-        if s.startswith("|") or re.fullmatch(r"[-*_]{3,}", s) or _LINK_ONLY.match(raw):
+        if s.startswith("|") or _HR.fullmatch(s) or _LINK_ONLY.match(raw):
             flush_para()
             continue
         h = _HEAD.match(s)
@@ -108,7 +117,7 @@ def parse(text, kind="md"):
             if level == 1:
                 title = title or clean_title(htxt)
             elif level == 2:
-                cur = new_section(clean_step(htxt), _cap(clean_title(_STEP_PREFIX.sub("", re.sub(r"\([^)]*\)", " ", htxt)))))
+                cur = new_section(clean_step(htxt), _cap(clean_title(_STEP_PREFIX.sub("", _PARENS.sub(" ", htxt)))))
                 item = base = None
             continue
         m = _ITEM.match(raw)

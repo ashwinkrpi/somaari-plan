@@ -235,3 +235,16 @@ def test_config_toml_cache_invalidates_on_save_and_edit(tmp_path):
     assert config.load_ui(p)["date_format"] == "yyyy-mm-dd"
     p.write_text('[ui]\ndate_format = "mm/dd/yyyy"\n', encoding="utf-8")
     assert config.load_ui(p)["date_format"] == "mm/dd/yyyy"
+
+
+def test_config_save_sections_batches_and_skips_unchanged(tmp_path, monkeypatch):
+    p = tmp_path / "c.toml"
+    writes = []
+    real_write = config._write_toml
+    monkeypatch.setattr(config, "_write_toml", lambda path, data: (writes.append(data), real_write(path, data)))
+    config.save_sections({"ui": {"date_format": "yyyy-mm-dd"}, "plan": {"capacity": 6, "weekends": True}}, path=p)
+    assert len(writes) == 1
+    assert config.load_ui(p)["date_format"] == "yyyy-mm-dd"
+    assert config.load_plan(p) == {"capacity": 6, "weekends": True}
+    config.save_sections({"ui": {"date_format": "yyyy-mm-dd"}, "plan": {"capacity": 6, "weekends": True}}, path=p)
+    assert len(writes) == 1

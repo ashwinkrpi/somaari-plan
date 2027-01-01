@@ -14,6 +14,8 @@ from ..config import ROOT
 
 PROMPTS = ROOT / "app" / "prompts"
 PRI = {"H": "High", "M": "Medium", "L": "Low"}
+_ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_PARENS_RE = re.compile(r"\([^)]*\)")
 
 
 @functools.lru_cache(maxsize=8)
@@ -55,7 +57,7 @@ def _rewrite(lines, cfg, notes):
 
 
 def _valid_iso(v):
-    if not isinstance(v, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+    if not isinstance(v, str) or len(v) != 10 or not _ISO_DATE_RE.fullmatch(v):
         return None
     try:
         date.fromisoformat(v)
@@ -106,7 +108,7 @@ def _extract(text, today, cfg, notes, meta_out=None):
 
 def _code_date(text, today):
     """Rule-based date/time for a plan line. Text in (brackets) is a side note, e.g. "(open till 11pm)", so it is ignored."""
-    day, clock, _, _ = quickparse.find(re.sub(r"\([^)]*\)", " ", text), today)
+    day, clock, _, _ = quickparse.find(_PARENS_RE.sub(" ", text), today)
     return day, clock
 
 
@@ -203,9 +205,13 @@ def _plan_cache_key(content_sha, cfg):
     return hashlib.sha256(json.dumps(["plan", prov, cfg["jev_model"], Q.VERSION, content_sha]).encode()).hexdigest()
 
 
-def _default_plan_meta(parsed, text, today, llm_meta=None):
-    today_date = date.fromisoformat(today)
-    dl_rule, _ = _plan_deadline_by_rules(parsed.get("title") or "", text, today_date)
+_UNSET = object()
+
+
+def _default_plan_meta(parsed, text, today, llm_meta=None, dl_rule=_UNSET):
+    if dl_rule is _UNSET:
+        today_date = date.fromisoformat(today)
+        dl_rule, _ = _plan_deadline_by_rules(parsed.get("title") or "", text, today_date)
     llm_meta = llm_meta or {}
     eff_map = llm_meta.get("step_efforts") or {}
     steps = []
@@ -245,11 +251,12 @@ def analyse_plan(parsed, text, content_sha, today, cfg, conn, ai_info=None):
     first_steps = steps[:35]
     state = Q.plan_state(parsed.get("title") or "", first_steps, excerpt, today)
     r = router.decide(state, Q.plan_questions(first_steps, include_meta=True), "plan", Q.VERSION, cfg)
+    dl_rule, snippet = _plan_deadline_by_rules(parsed.get("title") or "", text, today_date)
     if not r["ok"]:
         note = "Jev is unavailable; Auto schedule defaulted to normal urgency and 1 d per step."
         if note not in (ai_info.get("notes") or []):
             ai_info.setdefault("notes", []).append(note)
-        return _default_plan_meta(parsed, text, today), False
+        return _default_plan_meta(parsed, text, today, dl_rule=dl_rule), False
     ans = dict(r["answers"])
     for extra in router.chunk(steps[35:], 35):
         st = Q.plan_state(parsed.get("title") or "", extra, excerpt, today)
@@ -262,7 +269,6 @@ def analyse_plan(parsed, text, content_sha, today, cfg, conn, ai_info=None):
     kind = _val(ans, "kind", "choice")
     kind = kind if kind in Q.PLAN_KINDS else "do-it-myself"
     kind_conf = float(_val(ans, "kind", "confidence") or 1.0)
-    dl_rule, snippet = _plan_deadline_by_rules(parsed.get("title") or "", text, today_date)
     deadline, dl_conf = dl_rule, 1.0
     if not deadline and float(_val(ans, "has_deadline", "noul") or 0.0) >= 0.5 and snippet:
         dl_line = [{"id": "P", "step": "", "text": snippet}]

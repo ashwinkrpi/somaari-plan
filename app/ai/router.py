@@ -3,6 +3,7 @@ from collections import OrderedDict
 import hashlib
 import json
 import os
+import threading
 import time
 
 from .. import config
@@ -12,20 +13,23 @@ from .providers import mock, remote
 CHUNK = 40
 _CACHE_MAX = 128
 _cache = OrderedDict()
+_cache_lock = threading.Lock()
 
 
 def _cache_get(key):
-    if key not in _cache:
-        return None
-    _cache.move_to_end(key)
-    return _cache[key]
+    with _cache_lock:
+        if key not in _cache:
+            return None
+        _cache.move_to_end(key)
+        return _cache[key]
 
 
 def _cache_set(key, value):
-    _cache[key] = value
-    _cache.move_to_end(key)
-    while len(_cache) > _CACHE_MAX:
-        _cache.popitem(last=False)
+    with _cache_lock:
+        _cache[key] = value
+        _cache.move_to_end(key)
+        while len(_cache) > _CACHE_MAX:
+            _cache.popitem(last=False)
 
 
 def mocking():
@@ -39,11 +43,16 @@ def chunk(items, n=CHUNK):
 def _log(provider, model, tokens, started, ok):
     """Provider, model, input tokens, latency. Never content or keys."""
     path = os.environ.get("SOMAARI_AI_LOG") or str(config.ROOT / "data" / "ai.log")
+    line = json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "provider": provider, "model": model,
+                       "input_tokens": tokens, "ms": int((time.time() - started) * 1000), "ok": ok}) + "\n"
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "provider": provider, "model": model,
-                                "input_tokens": tokens, "ms": int((time.time() - started) * 1000), "ok": ok}) + "\n")
+        try:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(line)
+        except FileNotFoundError:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(line)
     except OSError:
         pass
 

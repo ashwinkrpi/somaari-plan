@@ -29,10 +29,12 @@ def put_settings():
         plan = config.validate_plan(data["plan"]) if "plan" in data else None
     except config.ConfigError as e:
         return jsonify({"error": str(e)}), 400
+    updates = {}
     if ai is not None:
-        config.save_ai(ai)
+        updates["ai"] = ai
     if ui is not None:
-        config.save_section("ui", ui)
+        updates["ui"] = ui
     if plan is not None:
-        config.save_section("plan", plan)
+        updates["plan"] = plan
+    config.save_sections(updates)
     return jsonify(_payload())

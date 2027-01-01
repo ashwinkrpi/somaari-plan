@@ -5,6 +5,8 @@ from .ai.questions import MONTHS, WEEKDAYS
 
 TIME_OF_DAY = {"morning": "10:00", "afternoon": "15:00", "evening": "18:00"}
 PARTS = ("mode", "month", "day", "year", "anchor", "weekday", "week_offset", "time_of_day")
+_MONTH_INDEX = {m: i + 1 for i, m in enumerate(MONTHS)}
+_WEEKDAY_INDEX = {w: i for i, w in enumerate(WEEKDAYS)}
 
 
 def _monday(d):
@@ -24,9 +26,9 @@ def resolve(parts, today):
     v = {k: parts.get(k, ("none", 1.0))[0] for k in PARTS}
     used = ["mode"]
     found = None
-    if v["mode"] == "absolute" and v["month"] in MONTHS and v["day"].isdigit():
+    if v["mode"] == "absolute" and v["month"] in _MONTH_INDEX and v["day"].isdigit():
         used += ["month", "day", "year"]
-        month, day = MONTHS.index(v["month"]) + 1, int(v["day"])
+        month, day = _MONTH_INDEX[v["month"]], int(v["day"])
         if v["year"] == "next year":
             found = _safe(today.year + 1, month, day)
         elif v["year"] == "this year":
@@ -50,9 +52,9 @@ def resolve(parts, today):
             used.append("day")
             y, m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
             found = _safe(y, m, int(v["day"]))
-        elif a == "weekday" and v["weekday"] in WEEKDAYS:
+        elif a == "weekday" and v["weekday"] in _WEEKDAY_INDEX:
             used += ["weekday", "week_offset"]
-            wd = WEEKDAYS.index(v["weekday"])
+            wd = _WEEKDAY_INDEX[v["weekday"]]
             if v["week_offset"] == "current":
                 found = _monday(today) + timedelta(days=wd)
             elif v["week_offset"] == "next":

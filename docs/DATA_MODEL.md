@@ -57,6 +57,7 @@ CREATE TABLE chat (
   id INTEGER PRIMARY KEY, text TEXT NOT NULL, parsed TEXT NOT NULL, -- JSON card
   task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL, created_at TEXT NOT NULL
 );
+CREATE INDEX chat_pending ON chat(id DESC) WHERE task_id IS NULL;
 ```
 
 ## Rules

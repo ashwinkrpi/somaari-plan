@@ -31,8 +31,13 @@ def build(today, tasks, overdue=()):
         return None
     n = len(tasks)
     lines = [f"Today · {_day(today)} · {n} open" if n else f"Today · {_day(today)} · nothing due"]
+    by_pri = {p: [] for p in PRIORITIES}
+    for t in tasks:
+        p = t.get("priority", "Medium")
+        if p in by_pri:
+            by_pri[p].append(t)
     for p in PRIORITIES:
-        group = sorted((t for t in tasks if t.get("priority", "Medium") == p), key=_sort_key)
+        group = sorted(by_pri[p], key=_sort_key)
         if group:
             lines += ["", p] + [_line(t) for t in group]
     if overdue:
@@ -50,9 +55,13 @@ def _fit(lines):
     if len(text) <= LIMIT:
         return text
     kept = []
+    total_len = 0
+    n_lines = len(lines)
     for i, line in enumerate(lines):
-        more = f"\n…and {len(lines) - i} more lines"
-        if len("\n".join(kept + [line])) + len(more) > LIMIT:
+        more = f"\n…and {n_lines - i} more lines"
+        add_len = len(line) + (1 if kept else 0)
+        if total_len + add_len + len(more) > LIMIT:
             return "\n".join(kept) + more
         kept.append(line)
+        total_len += add_len
     return "\n".join(kept)

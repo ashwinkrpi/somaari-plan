@@ -11,6 +11,8 @@ bp = Blueprint("tasks", __name__)
 PRIORITIES = ("High", "Medium", "Low")
 TYPES = ("task", "meeting")
 COLS = "id, source_id, title, step, type, priority, due_date, due_time, sort_order, ai_conf, effort_days, reviewed, created_at, closed_at"
+_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_TIME_RE = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 
 
 def err(msg, code=400):
@@ -18,8 +20,11 @@ def err(msg, code=400):
 
 
 def valid_date(v):
+    if not isinstance(v, str) or len(v) != 10 or not _DATE_RE.fullmatch(v):
+        return False
     try:
-        return isinstance(v, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v)) and date.fromisoformat(v) is not None
+        date.fromisoformat(v)
+        return True
     except ValueError:
         return False
 
@@ -35,7 +40,7 @@ def norm_step(v):
 
 
 def valid_time(v):
-    return v is None or (isinstance(v, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v) is not None)
+    return v is None or (isinstance(v, str) and len(v) == 5 and _TIME_RE.fullmatch(v) is not None)
 
 
 def _row(r):
@@ -125,9 +130,11 @@ def create_task():
     cols = ", ".join(f)
     conn = open_db()
     try:
-        cur = conn.execute(f"INSERT INTO tasks ({cols}) VALUES ({', '.join('?' * len(f))})", list(f.values()))
+        r = conn.execute(
+            f"INSERT INTO tasks ({cols}) VALUES ({', '.join('?' * len(f))}) RETURNING {COLS}",
+            list(f.values()),
+        ).fetchone()
         conn.commit()
-        r = conn.execute(f"SELECT {COLS} FROM tasks WHERE id=?", (cur.lastrowid,)).fetchone()
         return jsonify(_row(r)), 201
     finally:
         conn.close()
@@ -162,11 +169,12 @@ def patch_task(tid):
                         f["due_date"] = today
         if f:
             sets = ", ".join(f"{k}=?" for k in f)
-            conn.execute(f"UPDATE tasks SET {sets} WHERE id=?", [*f.values(), tid])
+            row = conn.execute(f"UPDATE tasks SET {sets} WHERE id=? RETURNING {COLS}", [*f.values(), tid]).fetchone()
             if f.get("due_date", cur["due_date"]) != cur["due_date"]:   # D-07: log every reschedule
                 conn.execute("INSERT INTO task_moves (task_id, from_date, to_date, moved_at) VALUES (?, ?, ?, ?)",
                              (tid, cur["due_date"], f["due_date"], now_iso()))
             conn.commit()
+            return jsonify(_row(row))
         return jsonify(_row(conn.execute(f"SELECT {COLS} FROM tasks WHERE id=?", (tid,)).fetchone()))
     finally:
         conn.close()

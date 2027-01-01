@@ -1,5 +1,6 @@
 """Config: config.toml + env + CLI. Precedence: CLI > env > config.toml > defaults."""
 import os
+import threading
 import time
 import tomllib
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULTS = {"host": "0.0.0.0", "port": 8710, "threads": 4}
 _TOML_CACHE = {}
+_TOML_LOCK = threading.Lock()
 
 
 class ConfigError(ValueError):
@@ -19,21 +21,8 @@ def config_path():
 
 def load_toml(path=None):
     path = Path(path) if path else config_path()
-    try:
-        st = path.stat()
-    except OSError:
-        return {}
-    key = str(path)
-    stamp = (st.st_mtime_ns, st.st_size, st.st_ino)
-    cached = _TOML_CACHE.get(key)
-    if cached and cached[0] == stamp and (time.time_ns() - st.st_mtime_ns) >= 50_000_000:
-        return cached[1]
-    with path.open("rb") as f:
-        data = tomllib.load(f)
-    if len(_TOML_CACHE) >= 16:
-        _TOML_CACHE.clear()
-    _TOML_CACHE[key] = (stamp, data)
-    return data
+    with _TOML_LOCK:
+        return _load_toml_unlocked(path)
 
 
 def validate_port(value):
@@ -214,19 +203,53 @@ def dump_toml(data, prefix=""):
     return out
 
 
-def save_ai(ai, path=None):
-    save_section("ai", ai, path)
-
-
-def save_section(name, values, path=None):
-    """Replace one [section] of config.toml, keeping the others ([server], [ai], [ui])."""
-    path = Path(path) if path else config_path()
-    data = dict(load_toml(path))
-    data[name] = values
+def _write_toml(path, data):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(dump_toml(data), encoding="utf-8")
     tmp.replace(path)
     _TOML_CACHE.pop(str(path), None)
+
+
+def save_ai(ai, path=None):
+    save_section("ai", ai, path)
+
+
+def save_sections(updates, path=None):
+    """Replace one or more [section] blocks in config.toml in a single atomic write."""
+    if not updates:
+        return
+    path = Path(path) if path else config_path()
+    with _TOML_LOCK:
+        existing = _load_toml_unlocked(path)
+        if all(existing.get(k) == v for k, v in updates.items()):
+            return
+        data = dict(existing)
+        data.update(updates)
+        _write_toml(path, data)
+
+
+def _load_toml_unlocked(path):
+    """Read TOML for callers already holding _TOML_LOCK."""
+    try:
+        st = path.stat()
+    except OSError:
+        return {}
+    key = str(path)
+    stamp = (st.st_mtime_ns, st.st_size, st.st_ino)
+    cached = _TOML_CACHE.get(key)
+    if cached and cached[0] == stamp and (time.time_ns() - st.st_mtime_ns) >= 50_000_000:
+        return cached[1]
+    with path.open("rb") as f:
+        data = tomllib.load(f)
+    if len(_TOML_CACHE) >= 16:
+        _TOML_CACHE.clear()
+    _TOML_CACHE[key] = (stamp, data)
+    return data
+
+
+def save_section(name, values, path=None):
+    """Replace one [section] of config.toml, keeping the others ([server], [ai], [ui])."""
+    save_sections({name: values}, path)
 
 
 # ---- Plugin settings ([plugins.<name>] in config.toml, D-21) ----
@@ -238,14 +261,16 @@ def load_plugin(name, path=None):
 def save_plugin(name, values, path=None):
     """Replace [plugins.<name>], keeping every other section and plugin."""
     path = Path(path) if path else config_path()
-    data = dict(load_toml(path))
-    plugins = dict(data.get("plugins")) if isinstance(data.get("plugins"), dict) else {}
-    plugins[name] = values
-    data["plugins"] = plugins
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(dump_toml(data), encoding="utf-8")
-    tmp.replace(path)
-    _TOML_CACHE.pop(str(path), None)
+    with _TOML_LOCK:
+        existing = _load_toml_unlocked(path)
+        cur_plugins = existing.get("plugins") if isinstance(existing.get("plugins"), dict) else {}
+        if cur_plugins.get(name) == values:
+            return
+        data = dict(existing)
+        plugins = dict(cur_plugins)
+        plugins[name] = values
+        data["plugins"] = plugins
+        _write_toml(path, data)
 
 
 def load_dotenv(path=None):

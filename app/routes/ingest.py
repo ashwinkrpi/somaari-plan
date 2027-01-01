@@ -43,11 +43,9 @@ def _options(o, label):
 
 
 def normalise(text):
-    return "\n".join(l.rstrip() for l in text.replace("\r\n", "\n").replace("\r", "\n").strip().split("\n"))
-
-
-def _sha(text):
-    return hashlib.sha256(normalise(text).encode()).hexdigest()
+    if "\r" in text:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return "\n".join(l.rstrip() for l in text.strip().split("\n"))
 
 
 def _place(tasks, opt, today):
@@ -255,7 +253,9 @@ def reschedule():
     except BadRequest as e:
         return err(str(e))
     if body.get("save_config", True):
-        config.save_section("plan", {"capacity": cap, "weekends": wk})
+        new_plan = {"capacity": cap, "weekends": wk}
+        if config.load_plan() != new_plan:
+            config.save_section("plan", new_plan)
     conn = open_db()
     try:
         booked = _booked_counts(conn, today)
@@ -319,14 +319,17 @@ def commit():
                          "reviewed": 0 if t.get("reviewed") is False else 1})
     except BadRequest as e:
         return err(str(e))
-    for i in range(len(opts)):      # the scheduler fills any task still without a date
-        todo = [r for r in rows if r["source"] == i and not r["due_date"]]
-        if todo:
-            if opts[i]["schedule"] == "auto":
-                for r in todo:
-                    r["due_date"] = today.isoformat()
-            else:
-                _place(todo, opts[i], today)
+    undated_by_src = {}
+    for r in rows:
+        if not r["due_date"]:
+            undated_by_src.setdefault(r["source"], []).append(r)
+    for i, todo in undated_by_src.items():      # the scheduler fills any task still without a date
+        if opts[i]["schedule"] == "auto":
+            iso_today = today.isoformat()
+            for r in todo:
+                r["due_date"] = iso_today
+        else:
+            _place(todo, opts[i], today)
     conn = open_db()
     try:
         ids, created = [], now_iso()

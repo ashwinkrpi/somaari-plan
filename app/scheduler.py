@@ -73,19 +73,23 @@ def _plan_total_days(plan):
 
 def rank_plans(plans):
     """Sort plans by urgency, then earliest deadline, then smaller total effort, then file order."""
-    def key(p):
+    prepared = [(dict(p), _plan_total_days(p)) for p in plans]
+
+    def key(item):
+        p, total = item
         dl = _as_date(p.get("deadline"))
         return (
             URGENCY_ORDER.get(p.get("urgency", "normal"), 1),
             0 if dl else 1,
             dl or date.max,
-            _plan_total_days(p),
+            total,
             int(p.get("source", p.get("index", 0))),
         )
-    ranked = sorted([dict(p) for p in plans], key=key)
-    for i, p in enumerate(ranked, 1):
+    ranked = []
+    for i, (p, total) in enumerate(sorted(prepared, key=key), 1):
         p["rank"] = i
-        p["total_days"] = _plan_total_days(p)
+        p["total_days"] = total
+        ranked.append(p)
     return ranked
 
 
@@ -95,25 +99,30 @@ def _order_after_deps(items):
     if n < 2:
         return list(items)
     entries = []
+    has_target = False
     for item in items:
         m = _AFTER_RE.search(f"{item.get('title', '')} {item.get('notes', '')}")
         target = m.group(1).strip().lower() if m else ""
         if len(target) < 2:
             target = ""
+        else:
+            has_target = True
         hay = f"{item.get('step', '')} {item.get('title', '')}".lower()
         entries.append((item, target, hay))
+    if not has_target:
+        return list(items)
     for _ in range(n):
         moved = False
         for i, (_, target, _) in enumerate(entries):
             if not target:
                 continue
             latest = -1
-            for j, (_, _, hay) in enumerate(entries):
-                if j != i and target in hay:
+            for j in range(n - 1, i, -1):
+                if target in entries[j][2]:
                     latest = j
+                    break
             if latest > i:
-                entries.insert(latest + 1, entries[i])
-                entries.pop(i)
+                entries.insert(latest, entries.pop(i))
                 moved = True
                 break
         if not moved:
@@ -229,39 +238,44 @@ def auto_fill(plans, start, capacity=4, weekends=False, booked=None, granularity
     capacity = max(1, int(capacity))
     booked = dict(booked or {})
     plan_list = [dict(p) for p in plans]
+    total_days_by_idx = {i: _plan_total_days(p) for i, p in enumerate(plan_list)}
     included_idx = [i for i, p in enumerate(plan_list) if p.get("include", True)]
     plan_tasks = {i: _prepare_plan_tasks(plan_list[i], granularity) for i in included_idx}
     deadlines = {i: _as_date(plan_list[i].get("deadline")) for i in included_idx}
 
     order = list(included_idx)
-    # Deadline pull-forward: if a plan with a deadline misses it behind a plan with no or later deadline, move it earlier.
-    for _ in range(len(order) * len(order) + 1):
-        _, ranges = _simulate_place(order, plan_tasks, start, capacity, weekends, booked, need_placements=False)
-        pulled = False
-        for pos, idx in enumerate(order):
-            dl = deadlines[idx]
-            rng = ranges.get(idx)
-            if not dl or not rng or rng[1] <= dl:
-                continue
-            for prev_pos in range(pos - 1, -1, -1):
-                p_dl = deadlines[order[prev_pos]]
-                if p_dl is None or p_dl > dl:
-                    order.insert(prev_pos, order.pop(pos))
-                    pulled = True
+    if any(deadlines.values()):
+        # Deadline pull-forward: if a plan with a deadline misses it behind a plan with no or later deadline, move it earlier.
+        for _ in range(len(order) * len(order) + 1):
+            placements, ranges = _simulate_place(order, plan_tasks, start, capacity, weekends, booked, need_placements=True)
+            pulled = False
+            for pos, idx in enumerate(order):
+                dl = deadlines[idx]
+                rng = ranges.get(idx)
+                if not dl or not rng or rng[1] <= dl:
+                    continue
+                for prev_pos in range(pos - 1, -1, -1):
+                    p_dl = deadlines[order[prev_pos]]
+                    if p_dl is None or p_dl > dl:
+                        order.insert(prev_pos, order.pop(pos))
+                        pulled = True
+                        break
+                if pulled:
                     break
-            if pulled:
+            if not pulled:
                 break
-        if not pulled:
-            break
+        else:
+            placements, ranges = _simulate_place(order, plan_tasks, start, capacity, weekends, booked, need_placements=True)
+    else:
+        placements, ranges = _simulate_place(order, plan_tasks, start, capacity, weekends, booked, need_placements=True)
 
-    placements, ranges = _simulate_place(order, plan_tasks, start, capacity, weekends, booked)
     out_tasks = []
     ordered_plans = []
     for rank_num, idx in enumerate(order, 1):
         p = plan_list[idx]
         p["rank"] = rank_num
         p["schedule_rank"] = rank_num
-        p["total_days"] = _plan_total_days(p)
+        p["total_days"] = total_days_by_idx[idx]
         rng = ranges.get(idx)
         p["date_start"] = rng[0].isoformat() if rng else None
         p["date_end"] = rng[1].isoformat() if rng else None
@@ -280,7 +294,7 @@ def auto_fill(plans, start, capacity=4, weekends=False, booked=None, granularity
         if i not in included_idx:
             p["rank"] = None
             p["schedule_rank"] = None
-            p["total_days"] = _plan_total_days(p)
+            p["total_days"] = total_days_by_idx[i]
             p["date_start"] = None
             p["date_end"] = None
             p["warnings"] = []

@@ -117,10 +117,11 @@ def create():
     card = make_card(text, _today(body.get("today")), config.load_ai())
     conn = open_db()
     try:
-        cur = conn.execute("INSERT INTO chat (text, parsed, created_at) VALUES (?,?,?)",
-                           (text, json.dumps(card), now_iso()))
+        row = conn.execute(
+            "INSERT INTO chat (text, parsed, created_at) VALUES (?,?,?) RETURNING *",
+            (text, json.dumps(card), now_iso()),
+        ).fetchone()
         conn.commit()
-        row = conn.execute("SELECT * FROM chat WHERE id=?", (cur.lastrowid,)).fetchone()
         return jsonify(_row(row)), 201
     finally:
         conn.close()
@@ -164,6 +165,8 @@ def add(cid):
         card.update(title=title.strip()[:200], step=step, type=ty, date=due, time=clock)
         conn.execute("UPDATE chat SET task_id=?, parsed=? WHERE id=?", (tid, json.dumps(card), cid))
         conn.commit()
-        return jsonify({"task_id": tid, "chat": _row(conn.execute("SELECT * FROM chat WHERE id=?", (cid,)).fetchone())}), 201
+        chat_out = {"id": row["id"], "text": row["text"], "parsed": card, "task_id": tid,
+                    "created_at": row["created_at"]}
+        return jsonify({"task_id": tid, "chat": chat_out}), 201
     finally:
         conn.close()

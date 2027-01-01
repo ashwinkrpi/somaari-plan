@@ -138,10 +138,15 @@ def import_():
             if isinstance(old, int):
                 task_ids[old] = cur.lastrowid
             added += 1
-        for m in moves:   # move history follows only the tasks this import added
-            if m["task_id"] in task_ids:
-                conn.execute("INSERT INTO task_moves (task_id, from_date, to_date, moved_at) VALUES (?, ?, ?, ?)",
-                             (task_ids[m["task_id"]], m["from_date"], m["to_date"], m["moved_at"]))
+        move_rows = [
+            (task_ids[m["task_id"]], m["from_date"], m["to_date"], m["moved_at"])
+            for m in moves if m["task_id"] in task_ids
+        ]
+        if move_rows:   # move history follows only the tasks this import added
+            conn.executemany(
+                "INSERT INTO task_moves (task_id, from_date, to_date, moved_at) VALUES (?, ?, ?, ?)",
+                move_rows,
+            )
         conn.commit()
     finally:
         conn.close()

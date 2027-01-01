@@ -7,8 +7,13 @@ from .ai.questions import MONTHS, WEEKDAYS
 _MON = "|".join(m[:3] + "(?:" + m[3:] + ")?" if len(m) > 3 else m for m in MONTHS)
 _MON = _MON.replace("sep(?:tember)?", "sep(?:t(?:ember)?)?")
 _WD = "|".join(w[:3] + "(?:" + w[3:] + ")?" for w in WEEKDAYS)
+_MONTH_BY_PREFIX = {m[:3]: m for m in MONTHS}
+_WEEKDAY_BY_PREFIX = {w[:3]: w for w in WEEKDAYS}
 _PRE = r"(?:\b(?:on|at|by|in the|this)\s+)?"
 _ORD = r"(\d{1,2})(?:st|nd|rd|th)?"
+_WS = re.compile(r"\s+")
+_PUNCT_SPACE = re.compile(r"\s+([,.;:!?])")
+_TRAILING_PREP = re.compile(r"\b(on|at|by|for)$", re.I)
 
 DATE_RULES = [   # (name, regex), tried in order; first match wins
     ("nextmonth_day", re.compile(_PRE + r"\b" + _ORD + r"\s+(?:of\s+)?next\s+month\b", re.I)),
@@ -32,9 +37,9 @@ def _cut(text, m):
 
 
 def _tidy(t):
-    t = re.sub(r"\s+", " ", t).strip(" ,;:-")
-    t = re.sub(r"\s+([,.;:!?])", r"\1", t)
-    t = re.sub(r"\b(on|at|by|for)$", "", t, flags=re.I).strip(" ,;:-")
+    t = _WS.sub(" ", t).strip(" ,;:-")
+    t = _PUNCT_SPACE.sub(r"\1", t)
+    t = _TRAILING_PREP.sub("", t).strip(" ,;:-")
     return t
 
 
@@ -69,10 +74,10 @@ def find(text, today):
             p = {"mode": "relative", "anchor": "next_month_day", "day": m.group(1)}
         elif name in ("day_month", "month_day"):
             mon, day = (m.group(2), m.group(1)) if name == "day_month" else (m.group(1), m.group(2))
-            full = next(x for x in MONTHS if x.startswith(mon.lower()[:3]))
+            full = _MONTH_BY_PREFIX[mon.lower()[:3]]
             p = {"mode": "absolute", "month": full, "day": str(int(day)), "year": "none"}
         elif name == "weekday":
-            wd = next(x for x in WEEKDAYS if x.startswith(m.group(2).lower()[:3]))
+            wd = _WEEKDAY_BY_PREFIX[m.group(2).lower()[:3]]
             p = {"mode": "relative", "anchor": "weekday", "weekday": wd,
                  "week_offset": "next" if m.group(1) else "none"}
         else:
