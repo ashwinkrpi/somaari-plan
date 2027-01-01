@@ -27,7 +27,7 @@ jobs:
         with:
           repository: ashwinkrpi/somaari-site
           path: .somaari-site
-          sparse-checkout: scripts/demo
+          sparse-checkout: site/scripts/demo
       - uses: astral-sh/setup-uv@v10.3.0
       - name: Install the app, ffmpeg and Playwright
         run: |
@@ -39,7 +39,7 @@ jobs:
       - name: Record and encode
         env:
           OUT_DIR: ${{ runner.temp }}/site-demo
-          SITE_DIR: .somaari-site
+          SITE_DIR: .somaari-site/site
           PW_PY: ${{ runner.temp }}/pw/bin/python
         run: scripts/site-demo/record.sh
       - name: Publish to the site-demo branch
