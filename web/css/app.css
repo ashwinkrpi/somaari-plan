@@ -14,23 +14,23 @@
   --weekend:color-mix(in srgb,var(--page-bg) 94%,#000);--weekend-cell:color-mix(in srgb,var(--page-bg) 95%,#000);
 }
 /* Optional fine-tuning per theme (taste; a theme needs none). */
-:root:not([data-theme]),:root[data-theme=rangoli]{
-  --panel-line:#f1c271;--track:#f1c271;
-  --drop-hover:#f8b84e;--today-cell:#fde2a8;--weekend:#f5bd5a;--weekend-cell:#f7c25f;
+:root:not([data-theme]),:root[data-theme=terracotta-press]{
+  --panel-line:#dfd2c3;--track:#dfd2c3;
+  --drop-hover:#edd6cc;--today-cell:#f9e8e1;--weekend:#eee4d6;--weekend-cell:#f1e8dc;
 }
-:root[data-theme=monsoon]{
-  --panel-line:#d5e0e4;--track:#d5e0e4;
-  --drop-hover:#cfe6e6;--today-cell:#eef6f7;--weekend:#d9e3e7;--weekend-cell:#dce5e9;
+:root[data-theme=porcelain-cyan]{
+  --panel-line:#c3dce2;--track:#c3dce2;
+  --drop-hover:#cce8ee;--today-cell:#e6f4f7;--weekend:#e1eef2;--weekend-cell:#e5f1f5;
 }
-:root[data-theme=graphite]{
-  --track:#33363b;--drop-hover:#2e2716;--today-cell:#211d15;--weekend:#0d0e10;--weekend-cell:#0c0d0f;
+:root[data-theme=ink-indigo]{
+  --track:#3a4375;--drop-hover:#262d54;--today-cell:#1d2240;--weekend:#0b0e1a;--weekend-cell:#0c0f1d;
 }
-:root[data-theme=liquid-glass]{
-  --page-bg:radial-gradient(60vmax 60vmax at 0% 0%,rgb(59 91 255/32%),transparent 70%),radial-gradient(50vmax 50vmax at 100% 100%,rgb(19 194 163/22%),transparent 70%),radial-gradient(40vmax 40vmax at 100% 30%,rgb(226 85 122/20%),transparent 70%),#0a0e1c;
-  --bg:#0a0e1c;--card-edge:rgb(255 255 255/18%);--panel-line:rgb(255 255 255/18%);
-  --line:#2a3150;--track:#2a3150;--muted-fg:#a3acc4;
-  --drop-hover:#24305c;--today-cell:#18213f;--weekend:#10162b;--weekend-cell:#10152a;
-  --shadow:0 10px 24px -14px rgb(0 0 0/60%),inset 0 1px 0 rgb(255 255 255/10%);
+:root[data-theme=deep-fjord]{
+  --page-bg:radial-gradient(60vmax 60vmax at 0% 0%,rgb(2 132 199/28%),transparent 70%),radial-gradient(50vmax 50vmax at 100% 100%,rgb(13 148 136/22%),transparent 70%),radial-gradient(40vmax 40vmax at 100% 30%,rgb(30 64 175/20%),transparent 70%),#071419;
+  --bg:#071419;--card-edge:rgb(56 189 248/22%);--panel-line:rgb(56 189 248/22%);
+  --line:#1f404d;--track:#1f404d;--muted-fg:#82aec0;
+  --drop-hover:#153644;--today-cell:#112933;--weekend:#061115;--weekend-cell:#061216;
+  --shadow:0 10px 24px -14px rgb(0 0 0/65%),inset 0 1px 0 rgb(255 255 255/8%);
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -253,7 +253,7 @@ input,select,textarea{border-radius:var(--field-radius)}
 .band{border-radius:var(--radius);overflow:hidden}
 .bar,.fill{border-radius:2px}
 
-/* ---- liquid-glass: frosted panel over the glow page ---- */
+/* ---- deep-fjord: frosted panel over the glow page ---- */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  :root[data-theme=liquid-glass] .panel{background:rgb(255 255 255/7%);-webkit-backdrop-filter:blur(28px) saturate(140%);backdrop-filter:blur(28px) saturate(140%);border-right:1px solid rgb(255 255 255/12%)}
+  :root[data-theme=deep-fjord] .panel{background:rgb(15 35 43/58%);-webkit-backdrop-filter:blur(28px) saturate(140%);backdrop-filter:blur(28px) saturate(140%);border-right:1px solid rgb(56 189 248/16%)}
 }
