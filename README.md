@@ -29,11 +29,11 @@ dated tasks you can see by day, week and priority. One person, one Raspberry Pi,
 
 </div>
 
-| Rangoli | Monsoon |
+| Terracotta Press | Porcelain Cyan |
 |---|---|
-| ![Dashboard, Rangoli theme (demo data)](docs/screenshots/theme-rangoli.png) | ![Dashboard, Monsoon theme (demo data)](docs/screenshots/theme-monsoon.png) |
-| **Graphite** | **Liquid Glass** |
-| ![Dashboard, Graphite theme (demo data)](docs/screenshots/theme-graphite.png) | ![Dashboard, Liquid Glass theme (demo data)](docs/screenshots/theme-liquid-glass.png) |
+| ![Dashboard, Terracotta Press theme (demo data)](docs/screenshots/theme-terracotta-press.png) | ![Dashboard, Porcelain Cyan theme (demo data)](docs/screenshots/theme-porcelain-cyan.png) |
+| **Ink Indigo** | **Deep Fjord** |
+| ![Dashboard, Ink Indigo theme (demo data)](docs/screenshots/theme-ink-indigo.png) | ![Dashboard, Deep Fjord theme (demo data)](docs/screenshots/theme-deep-fjord.png) |
 
 > [!WARNING]
 > There's no login: anyone who can reach the port can read and change your tasks. Keep it on your

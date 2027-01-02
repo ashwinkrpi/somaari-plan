@@ -23,12 +23,12 @@ def themes(base):
 
 # (file, theme, route, width, height, action); the theme-<id>.png shots are added per theme in main().
 SHOTS = [
-    ("today.png", "rangoli", "today", 1400, 560, None),
-    ("edit.png", "rangoli", "today", 1400, 560, "edit"),
-    ("done.png", "rangoli", "done", 1400, 620, None),
-    ("calendar-week.png", "rangoli", "calendar", 1400, 600, None),
-    ("phone-today.png", "rangoli", "today", 390, 844, None),
-    ("phone-dashboard.png", "rangoli", "dashboard", 390, 844, "scroll-main"),
+    ("today.png", "terracotta-press", "today", 1400, 560, None),
+    ("edit.png", "terracotta-press", "today", 1400, 560, "edit"),
+    ("done.png", "terracotta-press", "done", 1400, 620, None),
+    ("calendar-week.png", "terracotta-press", "calendar", 1400, 600, None),
+    ("phone-today.png", "terracotta-press", "today", 390, 844, None),
+    ("phone-dashboard.png", "terracotta-press", "dashboard", 390, 844, "scroll-main"),
 ]
 
 
