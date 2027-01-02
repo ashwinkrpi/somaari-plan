@@ -478,7 +478,7 @@ wheels = [
 [[package]]
 name = "somaari-common"
 version = "0.0.0"
-source = { git = "https://github.com/ashwinkrpi/somaari-site?subdirectory=common%2Fpython#266ab99db2a1258bab992373a0ae15a765d19b05" }
+source = { git = "https://github.com/ashwinkrpi/somaari-site?subdirectory=common%2Fpython#da1d8762ccf4ca410d3d479351ba36d503aeef94" }
 
 [[package]]
 name = "somaari-plan"
